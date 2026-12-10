@@ -1,0 +1,18 @@
+{
+  "202701": {
+    "calendar_sha256": "ea2dc46096abb00fe003caad29ac000ca05874e5ef82c150a4b79605f599f08d",
+    "calendar_url": "https://www.pjm.com/-/media/DotCom/markets-ops/ftr/ftr-allocation/ftr-market-schedule/2026-ftr-arr-market-schedule.xlsx",
+    "closes": "2026-12-15T17:00:00-05:00",
+    "cutoff": "2026-12-13T17:00:00-05:00",
+    "opens": "2026-12-11T00:01:00-05:00",
+    "results": "2026-12-22T17:00:00-05:00"
+  },
+  "202702": {
+    "calendar_sha256": "592e289b4bf27c5acf21da3889fa35fc88959d81bcacfbf347e2ea453d79447d",
+    "calendar_url": "https://www.pjm.com/-/media/DotCom/markets-ops/ftr/ftr-allocation/ftr-market-schedule/2027-ftr-arr-market-schedule.xlsx",
+    "closes": "2027-01-19T17:00:00-05:00",
+    "cutoff": "2027-01-17T17:00:00-05:00",
+    "opens": "2027-01-14T00:00:00-05:00",
+    "results": "2027-01-26T17:00:00-05:00"
+  }
+}

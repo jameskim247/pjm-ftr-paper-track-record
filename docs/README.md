@@ -1,30 +1,11 @@
-# PJM FTR investor and partner materials
+# Depth 50 MW | Investor materials
 
-Prepared **December 11, 2026**. Historical simulation: **January 2022-November 2026**, 59 originating-auction vintages, using the published median endpoint-participation series.
+[Three-page brief](currentiq-pjm-ftr-investor-brief.pdf) · [Detailed overview](pjm-ftr-investor-overview.md) · [Performance chart](assets/pjm-ftr-performance.png)
 
-- [CurrentIQ PJM FTR investor brief (PDF)](currentiq-pjm-ftr-investor-brief.pdf) - three pages covering performance, risk and funding, and the proposed partnership.
-- [PJM FTR investor overview (Markdown)](pjm-ftr-investor-overview.md) - detailed methodology, execution assumptions, risk cases, funding, and source links.
-- [Performance chart](assets/pjm-ftr-performance.png) - cumulative modeled trading P&L and drawdown by originating auction.
-
-The risk cases are **Winter Storm Elliott, December 23-26, 2022**, and **October-November 2025 originating auctions**. The documents distinguish the $303,426 maximum auction-vintage drawdown from the larger $443,984 December 2022 delivery-day drawdown. These are hypothetical research results, with modeled awards and costs; the documents do not present executed-trading performance.
+Prepared December 11, 2026. The materials cover hypothetical PJM monthly FTR results for January 2022–November 2026. Depth 50 MW replaces the earlier portfolio for the entire period. No forward returns are included.
 
 ## Source snapshot
 
-The [dated source snapshot](source-snapshot.zip) contains the exact ledger and risk inputs used in this edition. The links in the overview point to the current record.
+[source-snapshot.zip](source-snapshot.zip) contains the aggregate core tables, risk tables and methodology used in this edition. The [builder](../scripts/investor_materials.py) pins each file by its Git blob digest. The tables reproduce the published P&L, monthly Sharpe, drawdown, peak funding and stress windows. Alternative execution estimates come from private simulations summarized in the risk note.
 
-## Rebuild the PDF and chart
-
-From the repository root, with Python, `matplotlib`, `reportlab`, and DejaVu Sans fonts installed:
-
-```bash
-python scripts/investor_materials.py
-```
-
-The builder verifies the checksums of the archived sources. The Markdown overview is maintained editorially. Review the PDF page renders and both documents' figures when preparing a new edition.
-
-The existing source checks remain:
-
-```bash
-python scripts/verify.py
-python scripts/verify_risk.py
-```
+Run `python scripts/investor_materials.py` from the repository root with Matplotlib and ReportLab installed. The builder checks the input digests and key calculations, then renders the chart and PDF. The archive contains no individual orders or raw market data.

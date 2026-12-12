@@ -1,2 +1,2 @@
 first_auction_month,last_auction_month,auction_count,modeled_total_net_trading_pnl_usd,modeled_annualized_net_trading_pnl_usd,annualized_pnl_sharpe,max_auction_pnl_drawdown_usd,peak_modeled_funding_usd,proof_id
-2022-01,2026-11,59,8406719.62,1709841.28,1.770316,-303425.60,5646180.08,ff2b7b82492a5dbdcb6136d0ebf2563bc196f3b77c8d92a4f6f36897bb51ac2b
+2022-01,2026-11,59,14493209.11,2947771.35,2.423175,-167488.55,5634407.21,d7ad3ce1342502d8d7be13c004af795b590a3daa58cb641adb282ed2d4308171

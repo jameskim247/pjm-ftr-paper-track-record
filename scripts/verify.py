@@ -220,6 +220,11 @@ def verify(root):
     if (core / "status.csv").exists():
         raise ValueError("Paper auction status belongs in the registered schedule")
     settled = verify_status(schedule, committed, self_recorded)
+    # The old writer publishes proofs without a Depth strategy identifier.
+    # Activate forward rows only after a distinct Depth registration and
+    # a verifier for its strategy-bound commitments are in place.
+    if settled:
+        raise ValueError("An earlier paper settlement cannot enter the Depth 50 MW record")
     count = verify_monthly(core, settled)
     print(f"Record verified. Historical auctions: {count - len(settled)}. Settled paper auctions: {len(settled)}. "
           f"Signed commitments: {len(committed) - len(self_recorded)}. "

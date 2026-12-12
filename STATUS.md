@@ -1,4 +1,10 @@
-# Status
+# Depth 50 MW | Publication status
+
+**December 11, 2026.** Depth 50 MW is the published standard. All 59 observations through November 2026 are historical. No Depth forward decision or settlement appears in this release.
+
+## Earlier paper program
+
+The existing January and February calendar refers to the previous strategy. January’s rehearsal and standby process belong to that program. Its timestamps remain available as evidence of that decision only. The verifier excludes previous-strategy settlements from the Depth ledger. A Depth paper launch requires a distinct strategy registration, a verified pre-close decision and compatible settlement logic.
 
 | Auction | Delivery products | Event | Eastern time |
 | --- | --- | --- | --- |
@@ -14,4 +20,4 @@
 | February 2027 | February and March | PJM bid close | January 19, 2027, 5 p.m. |
 | February 2027 | February and March | PJM scheduled results | January 26, 2027, 5 p.m. |
 
-The cutoff and seal target are strategy times. A December 8 PJM eligibility vintage passed local validation, and the January book passed its source, order and funding rehearsal. Verified milestones appear in the [registered PJM schedules](proof/schedule.json). Finalized P&L appears in the [shared monthly record](data/core/monthly.csv).
+The cutoff and seal target are internal times. [Registered schedule](proof/schedule.json) · [Verification method](proof/README.md)

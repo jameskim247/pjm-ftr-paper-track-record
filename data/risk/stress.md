@@ -1,37 +1,55 @@
-# Risk and stress tests
+# Depth 50 MW | Risk and stress tests
 
-The cases use the frozen historical 50 MW book with median endpoint participation. The October–November 2025 case assigns both delivery months’ economics to the auction that originated the position. The storm case measures December delivery on Eastern operating dates. All awards and funding are modeled. [Accounting and fill assumptions](../core/README.md) · [Risk tables](README.md)
+The largest decline in the 59-auction series was **$167,489**, from the March 2024 high through May. April lost $73,764 and May lost $93,725. The portfolio recovered in August. The worst single auction was April 2023 at −$133,589.
 
-![Elliott delivery P&L, auction drawdown and funding stress](stress.png)
+Losses during delivery can be larger. In December 2022, daily cumulative P&L fell **$404,310** from its high within the month. The auction series combines several delivery months and can hide short-term cash needs.
 
-## Case results
-
-| Case | Measurement window | Modeled trading P&L | Window drawdown | Worst observation |
-| --- | --- | ---: | ---: | --- |
-| Winter Storm Elliott | December 23–26, 2022 delivery | −$356,122 | $356,122 from daily marks | December 24, −$139,633 |
-| October–November 2025 | Two originating auctions | −$303,426 | $303,426 from auction results | November 2025, −$295,366 |
-
-Window drawdown measures the largest decline from the running peak of cumulative P&L within each selected window, including zero at the start. The auction panel also shows drawdown from the full historical record’s running peak. [Case summary](stress.csv) · [Delivery-day results](stress_daily.csv) · [Auction-month results](stress_monthly.csv)
+![Depth 50 MW delivery results, auction outcomes and funding](stress.png)
 
 ## Winter Storm Elliott
 
-The event window is December 23–26, 2022, following Monitoring Analytics. The replay holds the December-delivery positions that the November and December auctions would have awarded under the model. It values each hour as held MW times sink-minus-source day-ahead congestion. Auction acquisition price, bid fees and holder fees are spread over the applicable class hours. The daily P&L is an allocation to delivery days. [Monitoring Analytics Elliott window](https://www.monitoringanalytics.com/reports/PJM_State_of_the_Market/2022/2022-som-pjm-sec3.pdf#page=90) · [PJM FTR accounting](https://www.pjm.com/-/media/DotCom/documents/manuals/archive/m28/m28v90-operating-agreement-accounting-01-25-2023.pdf#page=80) · [PJM hourly congestion feed](https://dataminer2.pjm.com/feed/da_hrl_lmps/definition)
+The replay uses all 744 Eastern operating hours in December 2022 across 184 endpoints. The four-day event includes 96 hours. Fixed auction amounts and fees are spread over the applicable product hours, with each position’s monthly payout adjustment retained.
 
-All 96 event hours were covered for the modeled positions, totaling **37,986 filled MWh**. Day-ahead congestion cost $516,884. Auction acquisition credits offset $160,845, and auction fees added $83. The hourly peak-to-trough decline reached **$376,546** at 5 p.m. Eastern on December 26. The worst operating day was December 24. [Daily storm results](stress_daily.csv)
+| Delivery date | Modeled P&L |
+| --- | ---: |
+| December 23 | −$99,822 |
+| December 24 | −$79,064 |
+| December 25 | −$119,548 |
+| December 26 | −$25,317 |
+| **Event** | **−$323,751** |
 
-The daily series covers all 744 hours of December for the held book. Cumulative P&L was **+$169,228** before the storm. Losses continued on December 27 and 28, taking daily drawdown to **$443,984** from the December 22 peak. The month closed at **−$176,421** across **339,265 modeled filled MWh**, within half a cent of the monthly settlement benchmark. The December auction’s P&L in the core record also includes its January delivery. [Full December daily series](stress_daily.csv)
+The rest of December earned $215,293, leaving **−$108,457** for December delivery. The same originating auction earned $208,118 on January delivery. Its combined result was **+$99,661** in [monthly.csv](../core/monthly.csv). The hourly reconstruction matched the December delivery result within one cent. [Daily series](stress_daily.csv) · [PJM hourly data](https://dataminer2.pjm.com/feed/da_hrl_lmps)
 
-| Originating auction | Modeled December awards | Elliott P&L, Dec 23–26 | Full December delivery P&L |
-| --- | ---: | ---: | ---: |
-| November 2022 | 23 | +$12,588 | +$76,554 |
-| December 2022 | 169 | −$368,709 | −$252,975 |
+## October–November 2025
 
-## October–November 2025 drawdown
-
-October lost $8,060 and November lost $295,366, taking cumulative P&L $303,426 below its September peak. December and January recovered $385,747, and the January 2026 auction regained the September peak. November’s $460,156 congestion settlement debit exceeded its $164,927 acquisition credit by $295,229. Auction fees added $137 of losses. [Auction-month panel](stress_monthly.csv)
+Both auctions gained under Depth 50 MW. October earned $936,895 and November earned $6,472, for **+$943,366** combined at full precision. The window had zero month-end drawdown. We retain this earlier portfolio’s stress window to compare the same dates across releases. [Auction series](stress_monthly.csv) · [Case summary](stress.csv) · [Details](stress_details.csv)
 
 ## Funding and concentration
 
-The daily funding model peaked at **$5,646,180 on January 20, 2026**. It combined $3,823,930 in reserved credit, $1,160,890 of modeled delivery-loss stress and $661,359 of modeled equity shortfall. The mark-to-auction component was $0 on that day. This was the only modeled day above the $5.5M pre-bid sizing envelope, by $146,180. The cash stress uses the execution-cost ledger with financing and the separate size penalty. The published trading P&L uses the accounting in the core guide. [Dated funding series](funding.csv) · [Trading P&L accounting](../core/README.md)
+The [daily funding simulation](funding.csv) spans 1,832 days from December 15, 2021 through December 20, 2026, including modeled runoff. The peak occurred on January 20, 2026.
 
-January 2023 generated 14.8% of the 59-auction net P&L. The three most profitable vintages generated 38.0%. Replacing the largest winner with zero leaves $1.46M of annualized P&L. Replacing the top three with zero leaves $1.06M. These comparisons retain all 59 observation months. The 18 zero-P&L vintages had no orders in the frozen tape. Prior-auction exposure can still carry into their delivery months. [Monthly P&L](../core/monthly.csv)
+| Peak component | USD | Meaning |
+| --- | ---: | --- |
+| Reserved credit | $4,439,008 | Collateral held against outstanding bids and positions |
+| Delivery losses | $1,140,831 | Stress cash for losing positions in delivery, without offsetting profitable positions |
+| Mark-to-auction | $1,522 | Adverse repricing on positions carried across auctions |
+| Equity shortfall | $53,047 | Prior settled losses still reducing available capital |
+| **Total at full precision** | **$5,634,407** | **Maximum daily modeled requirement** |
+
+The pre-bid sizing budget was $5.9M. The funding replay includes a size stress and uses eventual losses for the delivery stress. That hindsight stress is separate from the pre-bid decision. Neither the budget nor the simulated peak limits actual collateral calls.
+
+January 2023 earned 12.0% of total P&L. The three strongest auctions contributed 26.6%. Zeroing the best auction leaves $2,594,708 annualized. Zeroing the best three leaves $2,162,365. Both calculations retain 59 observations and leave later decisions unchanged.
+
+## Execution sensitivity
+
+All cases use the same 11,442 bids and prices. Only the assumed award quantities change.
+
+| Modeled execution | Annual P&L | Sharpe | Max drawdown | Peak funding |
+| --- | ---: | ---: | ---: | ---: |
+| **Median participation + total directional purchases** | **$2,947,771** | **2.423** | **−$167,489** | **$5,634,407** |
+| Additional largest-buyer limit | $2,149,745 | 2.322 | −$172,818 | $4,775,704 |
+| Median participation alone | $3,333,361 | 1.765 | −$1,722,575 | $8,629,106 |
+
+The directional rule limits modeled MW to total purchases at each endpoint in the same role. The largest-buyer stress tightens this to the largest single buyer at each endpoint. A different buyer can set the limit at each node. Dropping the directional rule increases fills on a large losing position in January 2026. That one change to modeled awards drives much of the difference in risk.
+
+Requiring an exact public purchase reduces modeled P&L to $1.214M per year at Sharpe 2.272. Matching a product establishes prior trading activity only. All quantities and funding requirements remain hypothetical. Sensitivities use private order-level data. The public CSVs and verifiers cover the standard case. [Accounting](../core/README.md) · [Column guide](README.md)

@@ -51,7 +51,8 @@ def check_case(summary, panel, details, dates, axis):
         if (detail["time_axis"] != axis or detail["in_case_window"] != str(included)
                 or any(not isfinite(float(row[key])) for key in VIEW_COLUMNS)
                 or not matches(row[PNL], fsum(float(row[key]) for key in (SETTLEMENT, ACQUISITION))
-                               - fsum(float(row[key]) for key in (IMPACT, FEES)))
+                               - float(row[FEES]))
+                or float(row[IMPACT]) != 0
                 or not matches(row[FEES], fsum(float(detail[key]) for key in ("bid_fees_usd", "holder_fees_usd")))):
             raise ValueError(f"Risk observation does not reconcile for {case_id} {period}")
         if included:

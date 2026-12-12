@@ -106,10 +106,10 @@ def verify_monthly(folder, settled):
             rounding = (len(series) + 1) * 0.005 + 1e-6
             if (auction in series or (auction in settled and row["proof_id"] != settled[auction])
                     or not all(isfinite(value) for value in metrics.values())
-                    or not isclose(pnl, metrics[SETTLEMENT] + metrics[ACQUISITION] - metrics[IMPACT] - metrics[FEES],
+                    or not isclose(pnl, metrics[SETTLEMENT] + metrics[ACQUISITION] - metrics[FEES],
                                    rel_tol=0, abs_tol=0.00501)
                     or not isclose(metrics[DRAWDOWN], equity - peak, rel_tol=0, abs_tol=rounding)
-                    or metrics[DRAWDOWN] > 0 or any(metrics[key] < 0 for key in (FILLED, IMPACT, FEES))):
+                    or metrics[IMPACT] != 0 or metrics[DRAWDOWN] > 0 or any(metrics[key] < 0 for key in (FILLED, FEES))):
                 raise ValueError(f"Invalid historical P&L row for {auction}")
             series[auction] = pnl
     months = [*HISTORICAL_MONTHS, *sorted(settled)]

@@ -7,7 +7,7 @@ The risk record uses the same 50 MW strategy and median endpoint participation a
 - [Stress details](stress_details.csv) contains the cumulative P&L path, congestion before payout adjustments, separate bid and holder fees, and execution diagnostics. Match `period` to `auction_month` for the monthly case or to `delivery_date_ept` for Elliott. `in_case_window` identifies the rows included in the case totals.
 - [Daily modeled funding](funding.csv) shows reserved credit, delivery loss stress, mark-to-auction, modeled equity shortfall and total requirement.
 
-Net trading P&L equals congestion settlement plus auction acquisition P&L, less modeled price impact and auction fees. A positive `auction_acquisition_pnl_usd` is a credit to the book. `drawdown_from_prior_peak_usd` is zero at the running peak and negative below it. For the monthly case, the peak uses the full auction history. For Elliott, the peak uses the December daily curve, starting at zero.
+Net trading P&L equals congestion settlement plus auction acquisition P&L, less auction fees. A positive `auction_acquisition_pnl_usd` is a credit to the book. `drawdown_from_prior_peak_usd` is zero at the running peak and negative below it. For the monthly case, the peak uses the full auction history. For Elliott, the peak uses the December daily curve, starting at zero.
 
 The matching public award columns in the detail file describe modeled fills and modeled P&L on products with a matching published buy award. They measure exposure to the fill assumption.
 

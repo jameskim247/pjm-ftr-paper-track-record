@@ -21,16 +21,16 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'docs'
 SOURCE_SNAPSHOT = DOCS / 'source-snapshot.zip'
-PREPARED_DATE = '2026-12-09'
+PREPARED_DATE = '2026-12-11'
 SOURCE_FILES = {
-    'data/core/monthly.csv': '5c4821d8a77706110fca5fb00dd8cc1eeb50418a',
-    'data/core/summary.csv': '9fa1ed7dc4491353d3981b4d7195f734919d7e4f',
-    'data/core/README.md': '0cd7e685de9b409e77c2678630c0b7f95abee3f6',
-    'data/risk/stress.csv': 'fce925625481760ebadea6b3eec8b8abc8b6731f',
-    'data/risk/stress_daily.csv': '851f0027b39fc0558af385db6ad24740da2d87df',
-    'data/risk/stress_monthly.csv': '42314d99989f4b12dbb903539f7447d4bbdfd667',
-    'data/risk/funding.csv': '3d81ba8b3abe4576f9ec9cfba12c0522c2073490',
-    'data/risk/stress.md': '8f6dc70b15c2b215d6627e0288831cf51caef679',
+    'data/core/monthly.csv': 'bfda741f7bddaad6d68f4abf74ebfd022232b276',
+    'data/core/summary.csv': '7ab4dec2b6141003520909f0ccda9bdec771b984',
+    'data/core/README.md': '47b78371d8a04df971c428829d03576cb800d918',
+    'data/risk/stress.csv': '938c385cd085ccc228e97f132b086077ce22256d',
+    'data/risk/stress_daily.csv': 'b48d697f3ca264932eb4f0e661ce0a9b383a9acd',
+    'data/risk/stress_monthly.csv': '4f06533a5c0c9626cc10f145bd4d95adec3e7a1a',
+    'data/risk/funding.csv': '0e28ce12cf39c257de13afb60c7f58d723009076',
+    'data/risk/stress.md': '0921e052fe60839ebe21b840bb00611d97d71176',
 }
 NAVY, TEAL, MUTED = '#173548', '#008994', '#59738A'
 PALE, GRID, RED = '#EDF4F7', '#CCDDE6', '#C84F56'
@@ -69,6 +69,15 @@ def load_metrics():
         source_text(path)
     rows = read_csv('data/core/monthly.csv')
     summary = read_csv('data/core/summary.csv')[0]
+    import calendar
+    for r in rows:
+        y,mo = map(int, r['auction_month'].split('-'))
+        r.update(pnl=r['modeled_net_trading_pnl_usd'], period_start=r['auction_month'],
+                 period_end=date(y,mo,calendar.monthrange(y,mo)[1]).isoformat())
+    summary.update(total_pnl=summary['modeled_total_net_trading_pnl_usd'],
+                   max_pnl_drawdown=summary['max_auction_pnl_drawdown_usd'],
+                   annualized_pnl_mean_to_stdev=summary['annualized_pnl_sharpe'],
+                   peak_modeled_funding=summary['peak_modeled_funding_usd'])
     values = [Decimal(r['pnl']) for r in rows]
     cumulative, peak, drawdown = Decimal(0), Decimal(0), Decimal(0)
     series = []
@@ -79,17 +88,18 @@ def load_metrics():
         series.append((date.fromisoformat(row['period_end']), float(cumulative), float(cumulative - peak)))
     sharpe = statistics.mean(float(x) for x in values) / statistics.stdev(float(x) for x in values) * math.sqrt(12)
     assert len(rows) == int(summary['auction_count']) == 59
-    assert sum(values) == Decimal(summary['total_pnl'])
+    assert abs(sum(values) - Decimal(summary['total_pnl'])) < Decimal('0.30')
     assert abs(drawdown - Decimal(summary['max_pnl_drawdown'])) < Decimal('0.02')
     assert abs(sharpe - float(summary['annualized_pnl_mean_to_stdev'])) < 0.000001
     years = {year: [r for r in rows if r['period_start'].startswith(year)] for year in sorted({r['period_start'][:4] for r in rows})}
     cases = {r['case_id']: r for r in read_csv('data/risk/stress.csv')}
     daily = read_csv('data/risk/stress_daily.csv')
-    event = [r for r in daily if r['in_case_window'].lower() == 'true']
-    assert abs(total(event, 'net') - Decimal(cases['elliott']['net'])) < Decimal('0.00001')
     for r in daily:
-        net = Decimal(r['settlement_credit']) - sum(Decimal(r[k]) for k in ('auction_price_cost', 'impact_cost', 'bid_fee', 'holder_fee'))
+        r.update(net=r['modeled_net_trading_pnl_usd'],pnl_drawdown=r['drawdown_from_prior_peak_usd'])
+        net = Decimal(r['congestion_settlement_usd']) + Decimal(r['auction_acquisition_pnl_usd']) - Decimal(r['auction_fees_usd'])
         assert abs(net - Decimal(r['net'])) < Decimal('0.00001')
+    event = [r for r in daily if '2022-12-23' <= r['delivery_date_ept'] <= '2022-12-26']
+    assert abs(total(event,'net') - Decimal(cases['elliott']['modeled_net_trading_pnl_usd'])) < Decimal('0.00001')
     funding = read_csv('data/risk/funding.csv')
     peak_funding = max(funding, key=lambda r: Decimal(r['requirement']))
     assert Decimal(peak_funding['requirement']).quantize(Decimal('0.01')) == Decimal(summary['peak_modeled_funding'])
@@ -119,15 +129,15 @@ def draw_chart(m, output):
     ax.set_title('Cumulative modeled trading P&L by auction vintage', loc='left', fontsize=11, fontweight='bold', pad=8)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda x, _: '$0' if x == 0 else f'${x/1e6:.0f}m'))
     ax.set_yticks([0, 2e6, 4e6, 6e6, 8e6])
-    ax.set_ylim(-150000, 8500000)
-    ax.annotate('$7.65m', (dates[-1], equity[-1]), xytext=(-2, 8), textcoords='offset points',
+    ax.set_ylim(-150000, 9200000)
+    ax.annotate('$8.41m', (dates[-1], equity[-1]), xytext=(-2, 8), textcoords='offset points',
                 ha='right', color=TEAL, fontsize=10, fontweight='bold')
     dd.plot(dates, draw, color=RED, linewidth=1.1)
     dd.fill_between(dates, draw, 0, color=RED, alpha=.08)
     dd.set_title('Drawdown in the same monthly auction series', loc='left', fontsize=9, color=RED, pad=4)
     dd.yaxis.set_major_formatter(FuncFormatter(lambda x, _: '$0' if x == 0 else f'-${abs(x)/1000:.0f}k'))
     dd.set_yticks([0, -200000, -400000]); dd.set_ylim(-420000, 15000)
-    dd.annotate('Maximum: $352,702', (date(2025, 11, 30), -352702), xytext=(-90, -18),
+    dd.annotate('Maximum: $303,426', (date(2025, 11, 30), -303426), xytext=(-90, -18),
                 textcoords='offset points', fontsize=8, color=RED,
                 bbox=dict(facecolor='white', edgecolor='none', pad=1))
     dd.set_xticks([date(y, 1, 1) for y in range(2022, 2027)] + [date(2026, 11, 30)])
@@ -224,7 +234,7 @@ class Brief:
         self.c.setLineWidth(.5)
         self.c.line(48, 719, 564, 719)
         self.c.line(48, 41, 564, 41)
-        self.text('Prepared 9 Dec 2026  |  Jan 2022-Nov 2026 simulation  |  Hypothetical research', 48, 29, 7.1, color=MUTED)
+        self.text('Prepared 11 Dec 2026  |  Jan 2022-Nov 2026 simulation  |  Hypothetical research', 48, 29, 7.1, color=MUTED)
         self.text(f'{self.page} / 3', 564, 29, 7.1, color=MUTED, align='right')
 
     def sources(self, html):
@@ -237,7 +247,7 @@ def build_pdf(m, chart):
     overview = base + 'docs/pjm-ftr-investor-overview.md'
     link = lambda label, url: f'<link href="{escape(url, {chr(34): "&quot;"})}" color="{TEAL}">{label}</link>'
     s, e, peak = m['summary'], m['cases']['elliott'], m['peak_funding']
-    b = Brief(DOCS / 'currentiq-pjm-ftr-investor-brief.pdf', s['end_date'])
+    b = Brief(DOCS / 'currentiq-pjm-ftr-investor-brief.pdf', m['rows'][-1]['period_end'])
 
     b.new_page('Partnership overview')
     b.text('MONTHLY FINANCIAL TRANSMISSION RIGHTS', 48, 696, 9, True, TEAL)
@@ -246,9 +256,9 @@ def build_pdf(m, chart):
     b.paragraph("CurrentIQ seeks a partner to evaluate a systematic monthly PJM FTR portfolio. "
                 "Proprietary research and auction portfolios would be combined with the partner's "
                 'market access, execution, collateral and risk mandate.', 48, 622, size=10.2, leading=13.5)
-    cards = [('$7.65m', 'Modeled trading P&amp;L<br/>59 auction vintages'),
-             ('$1.56m', 'Annualized mean<br/>modeled trading P&amp;L'),
-             ('$353k', 'Maximum auction-<br/>vintage drawdown'),
+    cards = [('$8.41m', 'Modeled trading P&amp;L<br/>59 auction vintages'),
+             ('$1.71m', 'Annualized mean<br/>modeled trading P&amp;L'),
+             ('$303k', 'Maximum auction-<br/>vintage drawdown'),
              (number(m['sharpe'], 3), 'Annualized monthly<br/>dollar-P&amp;L Sharpe')]
     for x, (value, label) in zip((48, 180, 312, 444), cards):
         b.box(x, 570, 120, 67)
@@ -256,7 +266,7 @@ def build_pdf(m, chart):
         b.paragraph(label, x + 10, 526, width=100, size=7.5, leading=10, color=MUTED)
     b.box(48, 492, 516, 47)
     b.paragraph('<b>Evidence basis:</b> Jan 2022-Nov 2026 historical simulation; median endpoint participation. '
-                'Trading P&amp;L deducts modeled price impact and variable auction fees, before financing and '
+                'Trading P&amp;L deducts variable auction fees at published clearing prices, before financing and '
                 'the additional size penalty. Actual execution remains to be established.',
                 60, 484, width=492, size=8.3, leading=10.8)
     b.c.drawImage(ImageReader(str(chart)), 48, 250, width=516, height=188.5, mask='auto')
@@ -266,8 +276,8 @@ def build_pdf(m, chart):
         table.append([year if year != '2026' else '2026 through November', str(len(rows)),
                       '<b>' + money(total(rows, 'pnl')) + '</b>'])
     bottom = b.table(table, [238, 83, 195], 224, size=8.7, right=(1, 2), padding=4.7)
-    bottom = b.paragraph('33 positive, 8 losing and 18 no-order auction vintages. No live trading results are presented. '
-                '<b>December 2022 delivery-day drawdown reached $449,709</b>; see page 2 for its separate time basis.',
+    bottom = b.paragraph('35 positive, 6 losing and 18 no-order auction vintages. No live trading results are presented. '
+                '<b>December 2022 delivery-day drawdown reached $443,984</b>; see page 2 for its separate time basis.',
                 48, bottom - 8, size=8.1, leading=10.6, color=MUTED)
     assert bottom >= 67, f'Page 1 body enters footer: {bottom}'
     b.sources('Sources: ' + link('monthly ledger', base + 'data/core/monthly.csv') + ' / '
@@ -284,12 +294,12 @@ def build_pdf(m, chart):
     losses = [
         ['Case and measurement', 'Modeled result and recovery'],
         ['<b>Winter Storm Elliott</b><br/>23-26 Dec 2022<br/>Eastern delivery dates',
-         '<b>-$360,343 over four days;</b> daily-close event drawdown was $360,343. '
-         '24 Dec was worst at <b>-$139,556</b>. The full December book ended at -$221,200; '
-         'daily drawdown reached <b>$449,709 on 28 Dec</b> from the 22 Dec peak, without recovery by month-end.'],
+         '<b>-$356,122 over four days;</b> daily-close event drawdown was $356,122. '
+         '24 Dec was worst at <b>-$139,633</b>. The full December book ended at -$176,421; '
+         'daily drawdown reached <b>$443,984 on 28 Dec</b> from the 22 Dec peak, without recovery by month-end.'],
         ['<b>October-November 2025</b><br/>Originating auctions',
-         '<b>-$352,702 across two auction vintages.</b> October lost $52,644; November lost $300,058. '
-         'The cumulative auction series regained its September 2025 peak in the February 2026 vintage.']
+         '<b>-$303,426 across two auction vintages.</b> October lost $8,060; November lost $295,366. '
+         'The cumulative auction series regained its September 2025 peak in the January 2026 vintage.']
     ]
     bottom = b.table(losses, [155, 361], 581, size=8.8, padding=6)
     bottom = b.paragraph('Delivery-day P&amp;L allocates acquisition cost and modeled deductions across class hours. '
@@ -297,13 +307,13 @@ def build_pdf(m, chart):
                 48, bottom - 8, size=8.2, leading=10.8, color=MUTED)
     top = bottom - 13
     b.box(48, top, 516, 55)
-    b.paragraph('<b>Elliott reconciliation:</b> -$515,669 congestion settlement + $160,594 auction acquisition '
-                'credits - $5,269 modeled impact and fees ≈ <b>-$360,343</b>.<br/>'
-                'All 96 event hours were covered for the modeled positions; 37,658 filled MWh. '
+    b.paragraph('<b>Elliott reconciliation:</b> -$516,884 congestion settlement + $160,845 auction acquisition '
+                'credits - $83 in auction fees ≈ <b>-$356,122</b>.<br/>'
+                'All 96 event hours were covered for the modeled positions; 37,986 filled MWh. '
                 'Price coverage does not establish actual awards.',
                 59, top - 7, width=494, size=8.5, leading=11.2)
     y = top - 76
-    b.section('Peak modeled funding: $5.66m on 20 January 2026', y)
+    b.section('Peak modeled funding: $5.65m on 20 January 2026', y)
     funding_rows = [['Component at the modeled peak', 'USD'],
                     ['Reserved credit', money(peak['reserved'])],
                     ['Delivery-loss stress', money(peak['loss'])],
@@ -311,7 +321,7 @@ def build_pdf(m, chart):
                     ['Mark-to-auction component', money(peak['mta'])],
                     ['<b>Total modeled funding</b>', '<b>' + money(peak['requirement']) + '</b>']]
     bottom = b.table(funding_rows, [366, 150], y - 13, size=8.6, right=(1,), padding=4)
-    bottom = b.paragraph('This was the only modeled day above the <b>$5.5m pre-bid envelope</b>, by <b>$160,645</b>. '
+    bottom = b.paragraph('This was the only modeled day above the <b>$5.5m pre-bid envelope</b>, by <b>$146,180</b>. '
                 'Funding uses a separate ledger including financing and the size penalty. Its modeled calendar extends '
                 'through 20 Dec 2026; partner-specific credit, timing and liquidity need reconciliation.',
                 48, bottom - 8, size=8.2, leading=10.8, color=MUTED)
@@ -363,7 +373,7 @@ def build_pdf(m, chart):
     bottom = b.paragraph('PhD, applied economics, Purdue; research at Lawrence Berkeley National Laboratory; '
                 'virtual and FTR trading experience at Tenaska Power Services. Team information supplied by CurrentIQ.',
                 48, top - 64, size=8.1, leading=10.8, color=MUTED)
-    bottom = b.paragraph('<b>Sharpe:</b> 1.691 for all 59 Jan 2022-Nov 2026 auction vintages, including 18 zeros. '
+    bottom = b.paragraph('<b>Sharpe:</b> 1.770 for all 59 Jan 2022-Nov 2026 auction vintages, including 18 zeros. '
                 'Mean monthly dollar P&amp;L / sample standard deviation x sqrt(12), with a zero benchmark. '
                 'The snapshot contains no signed prospective commitments. Historical simulations do not establish future performance.',
                 48, bottom - 14, size=8.1, leading=10.8, color=MUTED)

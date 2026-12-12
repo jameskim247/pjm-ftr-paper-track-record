@@ -145,13 +145,13 @@ def verify_monthly(folder, settled):
     return len(months)
 
 
-def verify_status(schedule, committed):
+def verify_status(schedule, committed, self_recorded):
     settled = {}
     for auction, event in schedule.items():
         paper = event.get("paper")
         if paper is None:
             if auction in committed:
-                raise ValueError(f"Missing status for signed auction {auction}")
+                raise ValueError(f"Missing status for recorded auction {auction}")
             continue
         status = paper["status"]
         closed = timestamp(event["closes"])
@@ -161,6 +161,10 @@ def verify_status(schedule, committed):
                 raise ValueError(f"Invalid post-close status for {auction}")
             continue
         fields = {"status", "commitment_sha256"}
+        if auction in self_recorded:
+            fields.add("timestamp_kind")
+            if paper.get("timestamp_kind") != "self_recorded":
+                raise ValueError(f"Missing disclosure of self-recorded time for {auction}")
         if status == "settled":
             fields.update(("settlement_sha256", "monthly_proof_id"))
             month = f"{auction[:4]}-{auction[4:]}"
@@ -178,6 +182,7 @@ def verify_status(schedule, committed):
 def verify(root):
     schedule = load_schedule(root)
     committed = {}
+    self_recorded = set()
     for file in sorted((root / "proof" / "commitments").glob("*.json")):
         value = json.loads(file.read_bytes())
         auction = value["auction"]
@@ -189,6 +194,18 @@ def verify(root):
         digest = value["commitment_sha256"]
         if not SHA.fullmatch(digest):
             raise ValueError(f"Invalid commitment in {file}")
+        if value.get("timestamp_kind") == "self_recorded":
+            fields = {"auction", "cutoff", "closes", "sealed_at", "commitment_sha256", "timestamp_kind"}
+            if set(value) != fields or file.with_suffix(".tsr").exists():
+                raise ValueError(f"Conflicting evidence types for {auction}")
+            recorded = timestamp(value["sealed_at"])
+            if not timestamp(value["cutoff"]) <= recorded < timestamp(value["closes"]) or recorded > datetime.now(timezone.utc):
+                raise ValueError(f"Invalid declared recording time for {auction}")
+            self_recorded.add(auction)
+            committed[auction] = digest
+            continue
+        if "timestamp_kind" in value or value.get("receipt_file") != f"{auction}.tsr":
+            raise ValueError(f"Invalid signed receipt reference for {auction}")
         receipt = file_in(file.parent, value["receipt_file"])
         if sha256(receipt.read_bytes()).hexdigest() != value["receipt_sha256"]:
             raise ValueError(f"Timestamp receipt changed for {auction}")
@@ -202,10 +219,11 @@ def verify(root):
         raise ValueError("Core auction data is published as CSV")
     if (core / "status.csv").exists():
         raise ValueError("Paper auction status belongs in the registered schedule")
-    settled = verify_status(schedule, committed)
+    settled = verify_status(schedule, committed, self_recorded)
     count = verify_monthly(core, settled)
     print(f"Record verified. Historical auctions: {count - len(settled)}. Settled paper auctions: {len(settled)}. "
-          f"Signed commitments: {len(committed)}")
+          f"Signed commitments: {len(committed) - len(self_recorded)}. "
+          f"Self-recorded commitments without independent time verification: {len(self_recorded)}")
 
 
 if __name__ == "__main__":

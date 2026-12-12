@@ -39,7 +39,7 @@ Annualized modeled P&L was **$1,556,840**. The historical peak modeled funding r
 
 [Monthly](data/core/monthly.csv) · [Summary](data/core/summary.csv) · [Risk and stress tests](data/risk/stress.md) · [Auction schedule](STATUS.md) · [Proofs](proof/)
 
-The first planned forward paper auction is **January 2027**, covering January and February delivery. The same monthly and summary files will include forward paper results after settlement. An independent timestamp verifies when each paper decision was sealed. [Paper auction evidence](proof/README.md)
+The first planned forward paper auction is **January 2027**, covering January and February delivery. The same monthly and summary files will include forward paper results after settlement. The auction schedule identifies any decision that has only a self-recorded time. Independent timestamps are included when available. [Paper auction evidence](proof/README.md)
 
 Run `python3 scripts/verify.py` and `python3 scripts/verify_risk.py` to check row hashes, calendar coverage, calculations and timestamp evidence.
 

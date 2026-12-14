@@ -6,10 +6,11 @@
     "cutoff": "2026-12-13T17:00:00-05:00",
     "opens": "2026-12-11T00:01:00-05:00",
     "paper": {
-      "commitment_sha256": "cf2c8c006d26661fd348380de362b583126ab4a17c50b47c7dfa1f2734b5969a",
+      "commitment_sha256": "4603d738910bdfcf730cbbae5a8daa2dd5a366e3af23ab0658a921a8b9c49e7a",
       "status": "sealed"
     },
-    "results": "2026-12-22T17:00:00-05:00"
+    "results": "2026-12-22T17:00:00-05:00",
+    "strategy": "c3_x5"
   },
   "202702": {
     "calendar_sha256": "592e289b4bf27c5acf21da3889fa35fc88959d81bcacfbf347e2ea453d79447d",
@@ -17,6 +18,7 @@
     "closes": "2027-01-19T17:00:00-05:00",
     "cutoff": "2027-01-17T17:00:00-05:00",
     "opens": "2027-01-14T00:00:00-05:00",
-    "results": "2027-01-26T17:00:00-05:00"
+    "results": "2027-01-26T17:00:00-05:00",
+    "strategy": "c3_x4"
   }
 }

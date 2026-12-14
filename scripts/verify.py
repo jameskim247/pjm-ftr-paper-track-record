@@ -69,7 +69,8 @@ def load_schedule(root):
     schedule = json.loads((root / "proof" / "schedule.json").read_bytes())
     fields = {"opens", "cutoff", "closes", "results", "calendar_url", "calendar_sha256"}
     for auction, event in schedule.items():
-        if (not AUCTION.fullmatch(auction) or event.keys() - {"paper"} != fields
+        if (not AUCTION.fullmatch(auction) or event.keys() - {"paper", "strategy"} != fields
+                or event.get("strategy") != ("c3_x5" if auction == "202701" else "c3_x4")
                 or not SHA.fullmatch(event["calendar_sha256"])
                 or not PJM_CALENDAR.fullmatch(event["calendar_url"])):
             raise ValueError(f"Invalid PJM schedule registration for {auction}")
@@ -192,6 +193,10 @@ def verify(root):
                                           for key in ("cutoff", "closes")):
             raise ValueError(f"Proof deadlines differ from the registered PJM schedule for {auction}")
         digest = value["commitment_sha256"]
+        if (value.get("strategy") != schedule[auction]["strategy"]
+                or value.get("late_strategy_change") is not (auction == "202701")
+                or "timestamp_kind" in value):
+            raise ValueError(f"Strategy disclosure or independent timestamp missing for {auction}")
         if not SHA.fullmatch(digest):
             raise ValueError(f"Invalid commitment in {file}")
         if value.get("timestamp_kind") == "self_recorded":
@@ -220,11 +225,8 @@ def verify(root):
     if (core / "status.csv").exists():
         raise ValueError("Paper auction status belongs in the registered schedule")
     settled = verify_status(schedule, committed, self_recorded)
-    # The old writer publishes proofs without a Depth strategy identifier.
-    # Activate forward rows only after a distinct Depth registration and
-    # a verifier for its strategy-bound commitments are in place.
-    if settled:
-        raise ValueError("An earlier paper settlement cannot enter the Depth 50 MW record")
+    if committed.get("202701") != "4603d738910bdfcf730cbbae5a8daa2dd5a366e3af23ab0658a921a8b9c49e7a":
+        raise ValueError("January must match the replacement C3 x5 commitment")
     count = verify_monthly(core, settled)
     print(f"Record verified. Historical auctions: {count - len(settled)}. Settled paper auctions: {len(settled)}. "
           f"Signed commitments: {len(committed) - len(self_recorded)}. "

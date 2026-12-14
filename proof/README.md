@@ -1,17 +1,14 @@
-# Depth 50 MW | Verification
+# Verifying C3
 
-The current performance ledger contains historical simulations. Each row digest checks the published fields. It cannot establish when a historical decision was made.
+Run from the repository root with Python 3.11 or newer and OpenSSL with trusted CA certificates.
 
-## Previous paper program
+~~~sh
+python scripts/verify.py
+python scripts/verify_risk.py
+~~~
 
-The existing calendar and any associated receipts relate to the earlier strategy. The verifier permits evidence of those decisions and prevents their P&L entering the Depth series. [Release status](../STATUS.md)
+These commands verify row digests, accounting, summary statistics, funding and stress tables. Each commitment is checked against the PJM schedule and RFC 3161 time stamp. The replacement January digest is pinned.
 
-Commitments use SHA-256 over the exact private decision bytes prefixed by a 32-byte random salt. The engine requests an RFC 3161 timestamp automatically. When a signed response is available, the verifier checks the signature, digest and time against the registered window.
+The commitment hashes a private 32-byte random salt followed by the decision JSON, including strategy, quantities, limits and input hashes. A receipt proves when the digest existed. Confirming the orders and strategy requires opening the private decision. CSV hashes protect arithmetic integrity and do not establish pre-bid timing.
 
-If no provider returns a usable response, the engine records the digest with `timestamp_kind` set to `self_recorded` in the auction manifest and schedule. That record has no receipt or independently verified time. The verifier checks its format, schedule and declared time only. A self-recorded digest alone cannot establish when the private decision existed.
-
-The [registered schedule](schedule.json) records the PJM calendar workbook URL and SHA-256 for each auction. The verifier checks each declared decision time against the registered bid close and the 48-hour strategy cutoff. The registration is available for inspection independently of the paper commitment.
-
-The schedule also records each paper auction's milestone, the commitment digest. A post-close absence check records its check time.
-
-Corrections are appended as separate revisions that reference the original evidence.
+January C3 ×5 replaced a withdrawn paper decision. The original strategy cutoff was December 13 at 17:00 Eastern. The replacement was timestamped December 14 at 18:34:38 Eastern before the December 15 close at 17:00 Eastern. This was a late strategy change. Older receipts remain in Git history only. Subsequent auctions use C3 ×4.

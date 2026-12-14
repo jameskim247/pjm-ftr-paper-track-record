@@ -1,47 +1,28 @@
-# CurrentIQ | PJM FTR Trading
+# CurrentIQ | PJM monthly FTRs
 
-**Depth 50 MW** is CurrentIQ’s standard research portfolio for PJM monthly Financial Transmission Rights (FTR) obligations. CurrentIQ is seeking a partner with qualified market access, execution capacity, collateral and an agreed risk mandate.
+**Paper trading · C3 · One modeled account**
 
-**[Investor brief (PDF)](docs/currentiq-pjm-ftr-investor-brief.pdf)** · [Detailed overview](docs/pjm-ftr-investor-overview.md) · [Monthly results](data/core/monthly.csv) · [Risk analysis](data/risk/stress.md)
+C3 allocates financial transmission rights using previous purchases, historical congestion losses and groups of nodes affected by the same transmission constraint. All returns are hypothetical. No exchange orders were submitted.
 
-## Historical simulation
+[Performance](data/core/monthly.csv) · [Risk](data/risk) · [Investor brief](docs/currentiq-pjm-ftr-investor-brief.pdf) · [Decision evidence](proof) · [Status](STATUS.md)
 
-January 2022–November 2026 · 59 originating auctions · 48 gains, 10 losses, one idle month
+## Historical results
 
-| Total modeled P&L | Annualized P&L | Sharpe | Max auction drawdown | Peak funding |
-| ---: | ---: | ---: | ---: | ---: |
-| **$14,493,209** | **$2,947,771** | **2.423** | **−$167,489** | **$5,634,407** |
+From January 2022 through November 2026, **C3 ×4 earned a modeled $7.002M** over 59 originating auctions. Four times the base MW went through a single account with shared capacity. Recomputing awards raised annual profit from $393,335 to $1,424,189.
 
-The strongest auction, January 2023, earned $1,735,893. Setting that result to zero leaves **$2,594,708 per year** across all 59 months.
+| Assumption | Annual net | Sharpe | Auction drawdown | Delivery drawdown | Peak funding |
+|---|---:|---:|---:|---:|---:|
+| Median, primary | $1,424,189 | 1.880 | −$105,943 | −$183,539 | $4,114,343 |
+| Lower quartile | $1,228,575 | 1.933 | −$101,822 | −$174,253 | $3,827,407 |
 
-![Depth 50 MW cumulative modeled P&L and drawdown](docs/assets/pjm-ftr-performance.png)
+![Cumulative modeled profit and drawdown](docs/assets/pjm-ftr-performance.png)
 
-### Annual results
+**Capacity is uncertain.** The model awards 6.81M of 10.55M submitted MWh. About 58% of net profit comes from paths without an exact public purchase award in that round. Removing those fills reduces annual net to $602,503. Net includes bid and holder fees. Price impact, financing, additional size penalties and overhead are excluded. The estimated funding exceeds $2M.
 
-| Period | Modeled P&L | Sharpe | Max drawdown | Peak funding |
-| --- | ---: | ---: | ---: | ---: |
-| 2022 | $2,634,818 | 2.628 | −$90,683 | $5,084,360 |
-| 2023 | $2,977,453 | 1.741 | −$133,589 | $5,120,720 |
-| 2024 | $1,540,022 | 2.682 | −$167,489 | $4,769,191 |
-| 2025 | $3,501,416 | 2.982 | −$103,262 | $4,847,469 |
-| Jan–Nov 2026 | $3,839,500 | 2.961 | −$79,956 | $5,634,407 |
+## Paper decisions
 
-Annual drawdown restarts at zero each January. Funding includes positions carried from earlier auctions. Annual P&L is the period total. Sharpe uses monthly dollar P&L, the sample standard deviation, a zero reference and a √12 multiplier. [Summary](data/core/summary.csv)
+The January 2027 auction uses **C3 ×5** as a one-auction exception. A fresh build from archived inputs was timestamped after the original strategy cutoff and before bidding closed. The earlier decision was withdrawn. The policy returns to **C3 ×4** with the February auction. Only settled results enter the core CSVs.
 
-**Execution matters.** The standard model applies median endpoint participation and limits fills to published purchases in the same direction at each endpoint. Those volumes become known after bidding. Without this second limit, the same bids produced a **−$1.72M** drawdown and **$8.63M** peak funding. Actual awards and capital needs remain unverified. [Execution sensitivities](data/risk/stress.md#execution-sensitivity)
+This December 14, 2026 restatement replaces the prior history. The same historical period informed development and model selection. There is no independent live performance history.
 
-**Accounting.** Results are hypothetical and use published auction prices, modeled settlement and variable fees. Price impact, financing and the separate size charge are zero in trading P&L. Strategy selection used this history, so results may overstate future performance. [Method and limitations](data/core/README.md)
-
-## Publication and verification
-
-On December 11, 2026, Depth 50 MW replaced [the previous portfolio](https://github.com/jameskim247/pjm-ftr-paper-track-record/tree/9f908f38611ff4f7805bc90820e70376d4699fe6). All 59 months were recalculated. The change in reported P&L reflects both the strategy and the fill model. No forward results are included.
-
-[Schedule and transition](STATUS.md) · [Proofs](proof/) · [Investor source snapshot](docs/README.md#source-snapshot)
-
-Run `python3 scripts/verify.py` and `python3 scripts/verify_risk.py` to check row hashes, calendar coverage, arithmetic and any timestamp evidence.
-
-## Explore a partnership
-
-Begin with a technical review of execution, settlement, credit and risk limits. A controlled evaluation can then measure actual awards and collateral needs.
-
-**James Kim, PhD · CurrentIQ LLC · [james@currentiq.app](mailto:james@currentiq.app)** · [currentiq.app](https://currentiq.app)
+[Annual results and method](docs/pjm-ftr-investor-overview.md) · [Calculation notes](data/core) · [Verification](proof/README.md)

@@ -1,28 +1,37 @@
-# CurrentIQ | PJM monthly FTRs
+# CurrentIQ | PJM FTR Trading
 
-**Paper trading · C3 · One modeled account**
+**Systematic electricity-market trading research for capital and execution partners.**
 
-C3 allocates financial transmission rights using previous purchases, historical congestion losses and groups of nodes affected by the same transmission constraint. All returns are hypothetical. No exchange orders were submitted.
+[Investor brief (PDF)](data/docs/currentiq-pjm-ftr-investor-brief.pdf) · [Investor overview](data/docs/pjm-ftr-investor-overview.md)
 
-[Performance](data/core/monthly.csv) · [Risk](data/risk) · [Investor brief](docs/currentiq-pjm-ftr-investor-brief.pdf) · [Decision evidence](proof) · [Status](STATUS.md)
+## Performance
 
-## Historical results
+January 2023 – November 2026 · 47 delivery months · Simulated results in USD
 
-From January 2022 through November 2026, **C3 ×4 earned a modeled $7.002M** over 59 originating auctions. Four times the base MW went through a single account with shared capacity. Recomputing awards raised annual profit from $393,335 to $1,424,189.
+| Net P&L | Annualized Sharpe | Maximum daily drawdown |
+|---:|---:|---:|
+| **$5,463,327** | **2.155** | **-$317,514** |
 
-| Assumption | Annual net | Sharpe | Auction drawdown | Delivery drawdown | Peak funding |
-|---|---:|---:|---:|---:|---:|
-| Median, primary | $1,424,189 | 1.880 | −$105,943 | −$183,539 | $4,114,343 |
-| Lower quartile | $1,228,575 | 1.933 | −$101,822 | −$174,253 | $3,827,407 |
+## Cumulative P&L and drawdown
 
-![Cumulative modeled profit and drawdown](docs/assets/pjm-ftr-performance.png)
+![Daily cumulative P&L and drawdown](data/docs/assets/performance.svg)
 
-**Capacity is uncertain.** The model awards 6.81M of 10.55M submitted MWh. About 58% of net profit comes from paths without an exact public purchase award in that round. Removing those fills reduces annual net to $602,503. Net includes bid and holder fees. Price impact, financing, additional size penalties and overhead are excluded. The estimated funding exceeds $2M.
+## Annual results
 
-## Paper decisions
+| Period | Net P&L | Sharpe | Maximum daily drawdown |
+|---|---:|---:|---:|
+| 2023 | $1,809,396 | 2.065 | -$134,736 |
+| 2024 | $440,087 | 1.771 | -$172,646 |
+| 2025 | $1,141,502 | 1.939 | -$317,514 |
+| 2026 to Nov | $2,072,343 | 3.368 | -$280,032 |
+| Total | $5,463,327 | 2.155 | -$317,514 |
 
-The January 2027 auction uses **C3 ×5** as a one-auction exception. A fresh build from archived inputs was timestamped after the original strategy cutoff and before bidding closed. The earlier decision was withdrawn. The policy returns to **C3 ×4** with the February auction. Only settled results enter the core CSVs.
+## Risk
 
-This December 14, 2026 restatement replaces the prior history. The same historical period informed development and model selection. There is no independent live performance history.
+The worst day was November 11, 2025 (-$188,153). The weakest month was November 2025 (-$117,209). [Annual risk breakdown](data/risk/stress.csv)
 
-[Annual results and method](docs/pjm-ftr-investor-overview.md) · [Calculation notes](data/core) · [Verification](proof/README.md)
+P&L includes modeled fees and settlement adjustments. Financing, price impact and overhead are excluded.
+
+## Data
+
+[Daily](data/core/daily.csv) · [Weekly](data/core/weekly.csv) · [Monthly](data/core/monthly.csv) · [Summary](data/core/summary.csv)

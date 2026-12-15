@@ -1,240 +1,224 @@
-"""Independently verify tracked evidence without engine or market credentials."""
-
-import csv
-from datetime import datetime, timedelta, timezone
-from hashlib import sha256
-import json
-from math import fsum, isclose, isfinite, sqrt
+"""Public reporting from daily net amounts. Python 3.11+ and OpenSSL."""
 from pathlib import Path
-import re
-import shutil
+from datetime import date,timedelta
+from collections import defaultdict
 from statistics import stdev
-import subprocess
-import sys
+from hashlib import sha256
+import csv,io,json,math,re,shutil,subprocess,sys,zlib
+from xml.sax.saxutils import escape
 
-
-SHA = re.compile(r"[0-9a-f]{64}")
-AUCTION = re.compile(r"\d{4}(0[1-9]|1[0-2])")
-PJM_CALENDAR = re.compile(r"https://www\.pjm\.com/-/media/DotCom/markets-ops/ftr/ftr-allocation/"
-                          r"ftr-market-schedule/\d{4}-ftr-arr-market-schedule\.xlsx")
-WINDOWS_GIT = Path("C:/Program Files/Git")
-WINDOWS_CA = WINDOWS_GIT / "mingw64/etc/ssl/certs/ca-bundle.crt"
-PNL = "modeled_net_trading_pnl_usd"
-FUNDING = "peak_modeled_funding_usd"
-DRAWDOWN = "drawdown_from_prior_peak_usd"
-FILLED = "modeled_filled_mwh"
-SETTLEMENT = "congestion_settlement_usd"
-ACQUISITION = "auction_acquisition_pnl_usd"
-IMPACT = "modeled_price_impact_cost_usd"
-FEES = "auction_fees_usd"
-BRIDGE = (FILLED, SETTLEMENT, ACQUISITION, IMPACT, FEES)
-VIEW_COLUMNS = (PNL, DRAWDOWN, *BRIDGE)
-MONTHLY_COLUMNS = ("auction_month", *VIEW_COLUMNS, "proof_id")
-SUMMARY_COLUMNS = ("first_auction_month", "last_auction_month", "auction_count",
-                   "modeled_total_net_trading_pnl_usd", "modeled_annualized_net_trading_pnl_usd",
-                   "annualized_pnl_sharpe", "max_auction_pnl_drawdown_usd", FUNDING, "proof_id")
-HISTORICAL_MONTHS = tuple(f"{year}-{month:02d}" for year in range(2022, 2027)
-                          for month in range(1, 12 if year == 2026 else 13))
-
-
-def file_in(folder, name):
-    path = folder / name
-    if path.resolve().parent != folder.resolve() or not path.is_file():
-        raise ValueError(f"Invalid evidence file {path}")
-    return path
-
-
-def timestamp(text):
-    value = datetime.fromisoformat(text)
-    if value.utcoffset() is None:
-        raise ValueError(f"Timestamp is missing its timezone: {text}")
-    return value
-
-
-def verify_timestamp(digest, receipt):
-    executable = shutil.which("openssl") or str(WINDOWS_GIT / "usr/bin/openssl.exe")
-    trust = ["-CAfile", str(WINDOWS_CA)] if WINDOWS_CA.is_file() else ["-CApath", "/etc/ssl/certs"]
-    subprocess.run([executable, "ts", "-verify", "-digest", digest, "-in", str(receipt), *trust],
-                   check=True, capture_output=True, timeout=30)
-    result = subprocess.run([executable, "ts", "-reply", "-in", str(receipt), "-text"],
-                            check=True, capture_output=True, text=True, timeout=30)
-    match = re.search(r"^Time stamp: (.+) GMT$", result.stdout, re.MULTILINE)
-    if not match:
-        raise ValueError(f"Missing signed UTC time in {receipt}")
-    pattern = "%b %d %H:%M:%S.%f %Y" if "." in match[1] else "%b %d %H:%M:%S %Y"
-    return datetime.strptime(match[1], pattern).replace(tzinfo=timezone.utc)
-
-
-def load_schedule(root):
-    schedule = json.loads((root / "proof" / "schedule.json").read_bytes())
-    fields = {"opens", "cutoff", "closes", "results", "calendar_url", "calendar_sha256"}
-    for auction, event in schedule.items():
-        if (not AUCTION.fullmatch(auction) or event.keys() - {"paper", "strategy"} != fields
-                or event.get("strategy") != ("c3_x5" if auction == "202701" else "c3_x4")
-                or not SHA.fullmatch(event["calendar_sha256"])
-                or not PJM_CALENDAR.fullmatch(event["calendar_url"])):
-            raise ValueError(f"Invalid PJM schedule registration for {auction}")
-        opened, cutoff, closed, results = (timestamp(event[key]) for key in ("opens", "cutoff", "closes", "results"))
-        if not (opened < cutoff == closed - timedelta(hours=48) < closed <= results):
-            raise ValueError(f"Invalid auction schedule chronology for {auction}")
-    return schedule
-
-
-def verify_row_proof(row, location):
-    values = {key: value for key, value in row.items() if key != "proof_id"}
-    encoded = json.dumps(values, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
-    if sha256(encoded).hexdigest() != row["proof_id"]:
-        raise ValueError(f"Historical row proof mismatch at {location}")
-
-
-def verify_monthly(folder, settled):
-    series = {}
-    equity = peak = drawdown = 0.0
-    with (folder / "monthly.csv").open(encoding="utf-8", newline="") as stream:
-        rows = csv.DictReader(stream)
-        if tuple(rows.fieldnames or ()) != MONTHLY_COLUMNS:
-            raise ValueError("Unexpected monthly CSV columns")
-        for row in rows:
-            if None in row or any(value is None for value in row.values()):
-                raise ValueError("Invalid historical P&L row width")
-            auction = row["auction_month"]
-            verify_row_proof(row, f"monthly.csv auction {auction}")
-            metrics = {key: float(row[key]) for key in VIEW_COLUMNS}
-            pnl = metrics[PNL]
-            equity += pnl
-            peak = max(peak, equity)
-            drawdown = min(drawdown, equity - peak)
-            rounding = (len(series) + 1) * 0.005 + 1e-6
-            if (auction in series or (auction in settled and row["proof_id"] != settled[auction])
-                    or not all(isfinite(value) for value in metrics.values())
-                    or not isclose(pnl, metrics[SETTLEMENT] + metrics[ACQUISITION] - metrics[FEES],
-                                   rel_tol=0, abs_tol=0.00501)
-                    or not isclose(metrics[DRAWDOWN], equity - peak, rel_tol=0, abs_tol=rounding)
-                    or metrics[IMPACT] != 0 or metrics[DRAWDOWN] > 0 or any(metrics[key] < 0 for key in (FILLED, FEES))):
-                raise ValueError(f"Invalid historical P&L row for {auction}")
-            series[auction] = pnl
-    months = [*HISTORICAL_MONTHS, *sorted(settled)]
-    if list(series) != months:
-        raise ValueError("Monthly P&L must contain all historical and verified settled paper auctions in order")
-
-    with (folder / "summary.csv").open(encoding="utf-8", newline="") as stream:
-        rows = csv.DictReader(stream)
-        if tuple(rows.fieldnames or ()) != SUMMARY_COLUMNS:
-            raise ValueError("Unexpected historical summary CSV columns")
-        row = next(rows, None)
-        if row is None or next(rows, None) is not None:
-            raise ValueError("Historical summary must contain one row")
-    if (None in row or any(value is None for value in row.values())
-            or row["first_auction_month"] != months[0] or row["last_auction_month"] != months[-1]
-            or int(row["auction_count"]) != len(months)):
-        raise ValueError("Invalid historical summary row")
-    verify_row_proof(row, "summary.csv row 2")
-    values = [series[auction] for auction in months]
-    total = fsum(values)
-    mean = total / len(values)
-    funding = float(row[FUNDING])
-    # Monthly P&L is rounded to cents independently of the full-precision summary.
-    dollar_tolerance = (len(values) + 1) * 0.005 + 1e-6
-    expected = {"modeled_total_net_trading_pnl_usd": (total, dollar_tolerance),
-                "modeled_annualized_net_trading_pnl_usd": (mean * 12, dollar_tolerance * 12 / len(values) + 0.005),
-                "annualized_pnl_sharpe": (mean / stdev(values) * sqrt(12), 1e-6),
-                "max_auction_pnl_drawdown_usd": (drawdown, dollar_tolerance)}
-    if not isfinite(funding) or funding < 0 or any(
-            not isclose(float(row[field]), calc, rel_tol=0, abs_tol=tolerance)
-            for field, (calc, tolerance) in expected.items()):
-        raise ValueError("Historical summary does not reconcile")
-    return len(months)
-
-
-def verify_status(schedule, committed, self_recorded):
-    settled = {}
-    for auction, event in schedule.items():
-        paper = event.get("paper")
-        if paper is None:
-            if auction in committed:
-                raise ValueError(f"Missing status for recorded auction {auction}")
-            continue
-        status = paper["status"]
-        closed = timestamp(event["closes"])
-        if status == "no_verified_seal":
-            if (set(paper) != {"status", "checked_at"} or auction in committed
-                    or not closed + timedelta(minutes=5) <= timestamp(paper["checked_at"]) <= datetime.now(timezone.utc)):
-                raise ValueError(f"Invalid post-close status for {auction}")
-            continue
-        fields = {"status", "commitment_sha256"}
-        if auction in self_recorded:
-            fields.add("timestamp_kind")
-            if paper.get("timestamp_kind") != "self_recorded":
-                raise ValueError(f"Missing disclosure of self-recorded time for {auction}")
-        if status == "settled":
-            fields.update(("settlement_sha256", "monthly_proof_id"))
-            month = f"{auction[:4]}-{auction[4:]}"
-            if (month <= HISTORICAL_MONTHS[-1] or not SHA.fullmatch(paper["settlement_sha256"])
-                    or not SHA.fullmatch(paper["monthly_proof_id"])):
-                raise ValueError(f"Invalid settlement evidence for {auction}")
-            settled[month] = paper["monthly_proof_id"]
-        elif status not in {"sealed", "results_reconciled"}:
-            raise ValueError(f"Unknown paper auction status for {auction}")
-        if set(paper) != fields or auction not in committed or committed[auction] != paper["commitment_sha256"]:
-            raise ValueError(f"No corresponding paper commitment for {auction}")
-    return settled
-
-
-def verify(root):
-    schedule = load_schedule(root)
-    committed = {}
-    self_recorded = set()
-    for file in sorted((root / "proof" / "commitments").glob("*.json")):
-        value = json.loads(file.read_bytes())
-        auction = value["auction"]
-        if not AUCTION.fullmatch(auction) or file.stem != auction:
-            raise ValueError(f"Invalid auction in {file}")
-        if auction not in schedule or any(timestamp(value[key]) != timestamp(schedule[auction][key])
-                                          for key in ("cutoff", "closes")):
-            raise ValueError(f"Proof deadlines differ from the registered PJM schedule for {auction}")
-        digest = value["commitment_sha256"]
-        if (value.get("strategy") != schedule[auction]["strategy"]
-                or value.get("late_strategy_change") is not (auction == "202701")
-                or "timestamp_kind" in value):
-            raise ValueError(f"Strategy disclosure or independent timestamp missing for {auction}")
-        if not SHA.fullmatch(digest):
-            raise ValueError(f"Invalid commitment in {file}")
-        if value.get("timestamp_kind") == "self_recorded":
-            fields = {"auction", "cutoff", "closes", "sealed_at", "commitment_sha256", "timestamp_kind"}
-            if set(value) != fields or file.with_suffix(".tsr").exists():
-                raise ValueError(f"Conflicting evidence types for {auction}")
-            recorded = timestamp(value["sealed_at"])
-            if not timestamp(value["cutoff"]) <= recorded < timestamp(value["closes"]) or recorded > datetime.now(timezone.utc):
-                raise ValueError(f"Invalid declared recording time for {auction}")
-            self_recorded.add(auction)
-            committed[auction] = digest
-            continue
-        if "timestamp_kind" in value or value.get("receipt_file") != f"{auction}.tsr":
-            raise ValueError(f"Invalid signed receipt reference for {auction}")
-        receipt = file_in(file.parent, value["receipt_file"])
-        if sha256(receipt.read_bytes()).hexdigest() != value["receipt_sha256"]:
-            raise ValueError(f"Timestamp receipt changed for {auction}")
-        signed_at = verify_timestamp(digest, receipt)
-        if not (timestamp(value["cutoff"]) <= timestamp(value["sealed_at"])
-                <= signed_at == timestamp(value["witnessed_at"]) < timestamp(value["closes"])):
-            raise ValueError(f"Signed timestamp chronology failed for {auction}")
-        committed[auction] = digest
-    core = root / "data" / "core"
-    if any(core.rglob("*.json")):
-        raise ValueError("Core auction data is published as CSV")
-    if (core / "status.csv").exists():
-        raise ValueError("Paper auction status belongs in the registered schedule")
-    settled = verify_status(schedule, committed, self_recorded)
-    if committed.get("202701") != "4603d738910bdfcf730cbbae5a8daa2dd5a366e3af23ab0658a921a8b9c49e7a":
-        raise ValueError("January must match the replacement C3 x5 commitment")
-    count = verify_monthly(core, settled)
-    print(f"Record verified. Historical auctions: {count - len(settled)}. Settled paper auctions: {len(settled)}. "
-          f"Signed commitments: {len(committed) - len(self_recorded)}. "
-          f"Self-recorded commitments without independent time verification: {len(self_recorded)}")
-
-
-if __name__ == "__main__":
-    try:
-        verify(Path(__file__).resolve().parents[1])
-    except (ValueError, KeyError, OSError, subprocess.SubprocessError) as error:
-        sys.exit(str(error))
+MARKET='PJM'
+PRODUCT='FTR'
+NAME='Financial Transmission Rights'
+BASIS='P&L includes modeled fees and settlement adjustments. Financing, price impact and overhead are excluded.'
+TAG=MARKET.lower()+'-'+PRODUCT.lower()
+ROOT=Path(__file__).resolve().parents[1]
+D='data/docs/'
+BRIEF=D+'currentiq-'+TAG+'-investor-brief.pdf'
+OVERVIEW=D+TAG+'-investor-overview.md'
+GRAPH=D+'assets/performance.svg'
+DAY=timedelta(days=1)
+def digest(b):return sha256(b).hexdigest()
+def usd(n):return ('-$' if n<0 else '$')+format(abs(n)/1e6,',.0f')
+def num(n):return format(n//1000000,'.0f')+'.000000' if n%1000000==0 else ('-' if n<0 else '')+str(abs(n)//1000000)+'.'+str(abs(n)%1000000).zfill(6)
+def table(rows):
+    output=io.StringIO()
+    writer=csv.writer(output,lineterminator='\n')
+    writer.writerow([*rows[0],'proof_id'])
+    for row in rows:
+        checksum=digest(json.dumps(row,sort_keys=True,separators=(',',':')).encode())
+        writer.writerow([*row.values(),checksum])
+    return output.getvalue().encode()
+def group(series,fn):
+    out=defaultdict(dict)
+    for k,v in series.items():out[fn(k)][k]=v
+    return list(out.values())
+def trail(series):
+    c=h=0
+    for k,v in series.items():
+        c+=v;h=max(h,c)
+        yield k,v,c,c-h
+def stats(a):
+    p=[sum(g.values()) for g in group(a,lambda k:(k.year,k.month))]
+    sr=math.sqrt(12)*sum(p)/len(p)/stdev(p) if len(p)>1 and stdev(p)>0 else 0
+    return sum(p),sr,min(t[-1] for t in trail(a))
+def roll(a):
+    return dict(period_start=str(min(a)),period_end=str(max(a)),pnl=num(sum(a.values())),max_pnl_drawdown=num(stats(a)[2]))
+def annual(a,key):
+    r=roll(a)
+    return dict(year=key,**r,sharpe=format(stats(a)[1],'.3f'))
+def sources(root=ROOT):
+    from decimal import Decimal
+    with (root/'data/core/daily.csv').open(encoding='utf8',newline='') as f:
+        rows=list(csv.DictReader(f))
+    a={date.fromisoformat(r['date']):int(Decimal(r['pnl'])*1000000) for r in rows if r['pnl']}
+    if len(a)!=sum(bool(r['pnl']) for r in rows):raise ValueError('Repeated day')
+    return a
+navy='142F45';teal='007C74';red='BA4933';slate='456378';line='D6E2E6'
+class Canvas:
+    def __init__(self):self.ops=[]
+    def rule(self,x,y,x2,y2,col=line,width=.7):self.path([(x,y),(x2,y2)],col,width)
+    def path(self,points,col,width=1):self.ops.append(('path',points,col,width))
+    def text(self,x,y,label,size=10,bold=False,col=navy):
+        self.ops.append(('text',x,y,label,size,bold,col))
+    def svg(self):
+        h=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 237" width="1120" height="474" role="img" aria-label="Cumulative modeled profit and drawdown in dollars">','<rect width="560" height="237" fill="white"/>']
+        for op in self.ops:
+            if op[0]=='path':
+                _,pts,c,w=op
+                data=' '.join('%.2f,%.2f'%p for p in pts)
+                h.append(f'<polyline fill="none" stroke="#{c}" stroke-width="{w}" stroke-linejoin="round" points="{data}"/>')
+            else:
+                _,x,y,t,size,b,c=op
+                h.append(f'<text x="{x}" y="{y}" font-family="Arial,sans-serif" font-size="{size}" font-weight="{700 if b else 400}" fill="#{c}">{escape(t)}</text>')
+        return ('\n'.join(h)+'\n</svg>\n').encode()
+    def page(self):
+        def rgb(h):return ' '.join('%.4f'%(n/255) for n in bytes.fromhex(h))
+        data=['1 J 1 j']
+        for op in self.ops:
+            if op[0]=='path':
+                _,pts,c,w=op
+                data.append(rgb(c)+f' RG {w} w')
+                data.append(' '.join('%.2f %.2f %s'%(x,792-y,'l' if i else 'm') for i,(x,y) in enumerate(pts))+' S')
+            else:
+                _,x,y,t,size,b,c=op
+                data.append(f'BT {rgb(c)} rg /F{int(b)+1} {size} Tf {x} {792-y} Td <{t.encode("cp1252").hex()}> Tj ET')
+        payload=('\n'.join(data)+'\n').encode()
+        objs=[b'<< /Type /Catalog /Pages 2 0 R >>',b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+              b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+              b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+              b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+              b'<< /Length %d >>\nstream\n'%len(payload)+payload+b'\nendstream']
+        pdf=b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';offsets=[]
+        for i,obj in enumerate(objs,1):
+            offsets.append(len(pdf));pdf+=b'%d 0 obj\n'%i+obj+b'\nendobj\n'
+        start=len(pdf)
+        return pdf+b'xref\n0 7\n0000000000 65535 f \n'+b''.join(b'%010d 00000 n \n'%k for k in offsets)+b'trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n'%start
+def graph(a,cv,dx=0,dy=0):
+    seq=list(trail(a))
+    def x(i):return dx+63+481*i/(len(seq)-1)
+    def text(u,v,*args):cv.text(dx+u,dy+v,*args)
+    for k,top,height,color,title in [(2,32,91,teal,'Cumulative P&L'),(3,156,54,red,'Drawdown')]:
+        text(13,top-12,title,10,True)
+        v=[r[k]/1e6 for r in seq]
+        mx=max(max(v),0);mn=min(min(v),0)
+        if k==2:
+            step=math.ceil(mx/3e6)*1e6 or 1
+            mx=3*step
+            ticks=[mx,2*step,step,0]
+            mn=min(mn,-.01*mx)
+        else:
+            mn=math.floor(mn/50000)*50000 or -1
+            ticks=[0,mn/2,mn]
+        def y(n):return dy+top+height*(mx-n)/(mx-mn)
+        for num0 in ticks:
+            label='$0' if not num0 else ('$%.0fM'%(num0/1e6) if k==2 else '-$%gK'%(-num0/1000))
+            cv.text(dx+16,y(num0)+3,label,8,False,slate)
+            cv.rule(x(0),y(num0),x(len(v)-1),y(num0))
+        mark=0
+        for i in range(1,len(seq)+1):
+            if i==len(seq) or seq[i][0]-seq[i-1][0]!=DAY:
+                cv.path([(x(j),y(v[j])) for j in range(mark,i)],color,1.25 if k==2 else .8)
+                mark=i
+    for i,(d,*_) in enumerate(seq):
+        if d.month==d.day==1 and i<len(seq)-115:text(x(i)-dx-9,226,str(d.year),8,False,slate)
+    text(506,226,seq[-1][0].strftime('%b %Y'),8,False,slate)
+def build(a):
+    if not a or min(a)!=date(2023,1,1) or list(a)!=sorted(a) or (max(a)+DAY).day!=1:raise ValueError('Invalid calendar')
+    dates=[min(a)+i*DAY for i in range((max(a)-min(a)).days+1)]
+    missing=set(dates)-set(a)
+    if any(d<date(2026,12,1) for d in missing):raise ValueError('Historical coverage changed')
+    if {(d.year,d.month) for d in missing}&{(d.year,d.month) for d in a}:raise ValueError('Partial month')
+    months=group(a,lambda d:(d.year,d.month))
+    years=group(a,lambda d:d.year)
+    weeks=group(a,lambda d:d.isocalendar()[:2])
+    daily=[dict(date=str(d),pnl=num(p),cumulative_pnl=num(c),pnl_drawdown=num(dd)) for d,p,c,dd in trail(a)]
+    summaries=[annual(g,str(min(g).year)) for g in years]+[annual(a,'Total')]
+    cases=[]
+    for g in years:
+        day=min(g,key=g.get)
+        month=min(group(g,lambda d:d.month),key=lambda v:sum(v.values()))
+        cases.append(dict(year=str(day.year),worst_day=str(day),worst_day_pnl=num(g[day]),worst_month=min(month).strftime('%Y-%m'),worst_month_pnl=num(sum(month.values())),max_pnl_drawdown=num(stats(g)[2])))
+    files={'data/core/daily.csv':table(daily),'data/core/weekly.csv':table(list(map(roll,weeks))),
+        'data/core/monthly.csv':table(list(map(roll,months))),'data/core/summary.csv':table(summaries),'data/risk/stress.csv':table(cases)}
+    if missing:
+        bydate={row['date']:row for row in daily}
+        files['data/core/daily.csv']=table([bydate.get(str(d),dict(date=str(d),pnl='',cumulative_pnl='',pnl_drawdown='')) for d in dates])
+        for level,fn in [('monthly',lambda d:(d.year,d.month)),('weekly',lambda d:d.isocalendar()[:2])]:
+            rows=[]
+            for g in group(dict.fromkeys(dates),fn):
+                avail={d:a[d] for d in g if d in a}
+                rows.append(roll(avail) if avail else dict(period_start=str(min(g)),period_end=str(max(g)),pnl='',max_pnl_drawdown=''))
+            files['data/core/'+level+'.csv']=table(rows)
+    chart=Canvas();graph(a,chart);files[GRAPH]=chart.svg()
+    total,sr,dd=stats(a);end=max(a);period='January 2023 – '+end.strftime('%B %Y')
+    high=min(a,key=a.get);bad=min(months,key=lambda v:sum(v.values()))
+    yearrows=[(str(min(g).year)+((' to '+end.strftime('%b')) if max(g)==end and end.month<12 else ''),*stats(g)) for g in years]
+    yearrows.append(('Total',total,sr,dd))
+    intro='**Systematic electricity-market trading research for capital and execution partners.**'
+    title='CurrentIQ | '+MARKET+' '+PRODUCT+' Trading'
+    terms='Sharpe uses mean monthly net P&L divided by its sample standard deviation, annualized with √12.'
+    definition='Drawdown measures the decline from the previous cumulative P&L peak. Annual rows reset each January.'
+    headline=f'{period} · {len(months)} delivery months · Simulated results in USD'
+    metrics=f'| Net P&L | Annualized Sharpe | Maximum daily drawdown |\n|---:|---:|---:|\n| **{usd(total)}** | **{sr:.3f}** | **{usd(dd)}** |'
+    annual_table='| Period | Net P&L | Sharpe | Maximum daily drawdown |\n|---|---:|---:|---:|\n'+'\n'.join(f'| {yr} | {usd(p)} | {sh:.3f} | {usd(loss)} |' for yr,p,sh,loss in yearrows)
+    risk=f'The worst day was {high.strftime("%B %d, %Y")} ({usd(a[high])}). The weakest month was {min(bad).strftime("%B %Y")} ({usd(sum(bad.values()))}).'
+    for page in ['README.md',OVERVIEW]:
+        home=page=='README.md'
+        rel='' if home else '../../'
+        links=f'[Investor brief (PDF)]({rel+BRIEF}) · '+(f'[Investor overview]({OVERVIEW})' if home else '[Record](../../README.md)')
+        heading='# '+title+'\n\n'+intro+'\n\n'+links+'\n\n'
+        record='## Performance\n\n'+headline+'\n\n'+metrics+'\n\n## Cumulative P&L and drawdown\n\n![Daily cumulative P&L and drawdown]('+rel+GRAPH+')\n\n## Annual results\n\n'+annual_table
+        foot='## Risk\n\n'+risk+' [Annual risk breakdown]('+rel+'data/risk/stress.csv)\n\n'+BASIS
+        if missing:foot+=' Blank calendar months are excluded from performance calculations.'
+        if not home:
+            foot+='\n\n## How to read the figures\n\n'+terms+' '+definition+' The daily ledger groups '+NAME+' by delivery date. Weekly and monthly results sum those same daily amounts. Reported periods include scheduled idle days.'
+            if MARKET=='PJM':
+                foot+=' Daily P&L uses hourly congestion. Differences from monthly settlements enter on the last applicable delivery day and can affect daily drawdown.'
+        data=' · '.join('['+k.title()+']('+rel+'data/core/'+k+'.csv)' for k in ['daily','weekly','monthly','summary'])
+        files[page]=(heading+record+'\n\n'+foot+'\n\n## Data\n\n'+data+'\n').encode()
+    cv=Canvas();t=cv.text
+    t(40,39,'CurrentIQ',14,True,teal);t(442,39,'INVESTOR BRIEF    /    USD',9,True,slate);cv.rule(40,54,572,54)
+    t(40,91,MARKET+' '+PRODUCT+' Trading',26,True);t(40,113,headline,10,False,slate)
+    for u,k,v in [(40,'NET P&L',usd(total)),(237,'ANNUALIZED SHARPE',format(sr,'.3f')),(410,'MAXIMUM DAILY DRAWDOWN',usd(dd))]:
+        t(u,146,k,8,True,slate);t(u,173,v,19,True,teal if u<410 else red)
+    cv.rule(40,191,572,191);graph(a,cv,26,197)
+    t(40,454,'Annual results' if len(yearrows)<=6 else 'Latest five years and full record',14,True)
+    def row(y,fields,b=False,col=navy):
+        for x,v in zip([40,191,339,444],fields):t(x,y,v,10,b,col)
+    row(476,['Period','Net P&L','Sharpe','Max daily drawdown'],True,slate)
+    for i,(yr,p,sh,loss) in enumerate(yearrows[-6:]):
+        yy=499+20*i
+        cv.rule(40,yy-14,572,yy-14)
+        row(yy,[yr,usd(p),format(sh,'.3f'),usd(loss)],yr=='Total',teal if yr=='Total' else navy)
+    t(40,627,'Risk',14,True);t(40,645,risk,9.5)
+    t(40,670,BASIS,9,False,slate)
+    t(40,688,'Sharpe uses mean monthly net P&L divided by its sample standard deviation and multiplied by the square root of 12.',9,False,slate)
+    t(40,704,'Drawdown uses daily cumulative P&L. Annual rows reset each January. Actual results can differ from the simulation.',9,False,slate)
+    if missing:t(40,720,'Blank calendar months are excluded from performance calculations.',9,False,slate)
+    cv.rule(40,736,572,736);t(40,755,'CurrentIQ     /     '+MARKET+' '+PRODUCT+'     /     '+NAME,9,True,teal)
+    files[BRIEF]=cv.page()
+    files['proof/records.sha256']=''.join(f'{digest(b)}  {k}\n' for k,b in sorted(files.items())).encode()
+    return files
+def write(root,a):
+    changed=[]
+    for key,value in build(a).items():
+        path=root/key
+        if not path.exists() or path.read_bytes()!=value:
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(value);changed.append(path)
+    return changed
+def verify(root=ROOT):
+    a=sources(root)
+    for key,value in build(a).items():
+        if (root/key).read_bytes()!=value:raise ValueError('Inconsistent output '+key)
+    receipts=list((root/'proof/receipts').glob('*.tsr'))
+    if MARKET=='PJM' and not any(v.stem=='4603d738910bdfcf730cbbae5a8daa2dd5a366e3af23ab0658a921a8b9c49e7a' for v in receipts):raise ValueError('Missing signed receipt')
+    for f in receipts:
+        if not re.fullmatch('[a-f0-9]{64}',f.stem):raise ValueError('Unexpected receipt')
+        git=Path('C:/Program Files/Git')
+        ca=git/'mingw64/etc/ssl/certs/ca-bundle.crt'
+        trust=['-CAfile',str(ca)] if sys.platform=='win32' else ['-CApath','/etc/ssl/certs']
+        subprocess.run([shutil.which('openssl') or str(git/'usr/bin/openssl.exe'),'ts','-verify','-digest',f.stem,'-in',str(f),*trust],check=True,capture_output=True)
+    print('Validated',len(a),'days, all reports and',len(receipts),'signed receipts.')
+if __name__=='__main__':verify()

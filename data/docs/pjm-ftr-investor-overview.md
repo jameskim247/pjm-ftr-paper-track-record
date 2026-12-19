@@ -4,6 +4,8 @@
 
 [Investor brief (PDF)](../../data/docs/currentiq-pjm-ftr-investor-brief.pdf) · [Record](../../README.md)
 
+> **Under revision (December 19, 2026).** A review of the execution assumptions behind these simulated results found that the modeled fill volumes may not be achievable under competitive auction clearing, and that losses could be materially larger under alternative reconstructions. The figures below should not be relied on as representative of expected performance. They will be replaced when the review is complete.
+
 ## Performance
 
 January 2023 – November 2026 · 47 delivery months · Simulated results in USD

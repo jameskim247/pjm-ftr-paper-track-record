@@ -1,39 +1,36 @@
-# CurrentIQ | PJM FTR Trading
+# CurrentIQ · PJM FTR Trading
 
-**Systematic electricity-market trading research for capital and execution partners.**
+The strategy takes selected congestion exposures while limiting losses from geographically related positions.
 
-[Investor brief (PDF)](data/docs/currentiq-pjm-ftr-investor-brief.pdf) · [Investor overview](data/docs/pjm-ftr-investor-overview.md)
+**Simulated results · January 1, 2023 – November 30, 2026 · 47 months**  
+After modeled auction execution and settlement charges. We selected this strategy after reviewing the historical period.
 
-> **H2 restatement.** January 2023 through November 2026 is a retrospective simulation. The rule was selected after reviewing these months, including a major loss. It assumes full awards at published prices on strict bid crossings. Executable capacity is unverified. The superseded January 2027 receipt is retained for audit only. Only H2 decisions sealed before auction close qualify for subsequent paper results, beginning no earlier than February 2027.
+[One-page brief](investor-brief.pdf) · [Records and CSV guide](data/README.md) · [Methodology](methodology.md) · [All markets](https://github.com/jameskim247/currentiq-ftr-trading)
 
-## Performance
+## Results
 
-January 2023 – November 2026 · 47 delivery months · Simulated results in USD
+| Strategy | P&L / year | Sharpe | ROC | Max drawdown | Worst month | Positive months |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **[Core](data/strategies/core/monthly.csv)** | $1,141,248 | 1.98 | 29.26% | -12.58% | -$371,491 | 34 / 47 |
 
-| Net P&L | Annualized Sharpe | Maximum daily drawdown |
-|---:|---:|---:|
-| **$6,794,004** | **2.040** | **-$398,356** |
+P&L, Sharpe and return on capital (ROC) are annualized. The largest month-end drawdown was -$490,593 on $3,900,000 of modeled funding. Intramonth losses can be larger.
 
-## Cumulative P&L and drawdown
+![Cumulative simulated P&L and month-end drawdown](assets/performance.png)
 
-![Daily cumulative P&L and drawdown](data/docs/assets/performance.svg)
+## Trading P&L by year
 
-## Annual results
+| Strategy | 2023 | 2024 | 2025 | 2026 to Nov | Total |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Core | $1,521,684 | $496,321 | $1,020,303 | $1,431,581 | $4,469,890 |
 
-| Period | Net P&L | Sharpe | Maximum daily drawdown |
-|---|---:|---:|---:|
-| 2023 | $2,593,093 | 2.094 | -$147,655 |
-| 2024 | $463,989 | 1.442 | -$248,937 |
-| 2025 | $1,335,947 | 1.725 | -$398,356 |
-| 2026 to Nov | $2,400,976 | 3.551 | -$336,616 |
-| Total | $6,794,004 | 2.040 | -$398,356 |
+Each year shows the actual period covered. The 2026 column is a partial year.
 
-## Risk
+[Monthly](data/strategies/core/monthly.csv) · [Annual](data/strategies/core/annual.csv) · [Capital](data/strategies/core/capital.csv)
 
-The worst day was November 11, 2025 (-$246,572). The weakest month was November 2026 (-$213,060). [Annual risk breakdown](data/risk/stress.csv)
+## Risks and coverage
 
-P&L includes modeled fees and settlement adjustments. Financing, price impact and overhead are excluded.
+Only 78.34% of awarded energy has independently reconstructed delivery timing. The chart and drawdowns use month-end observations. Unobserved intramonth losses may be larger.
 
-## Data
+Historical simulations cannot establish executable volume or future returns. Only independently verified observations from this same strategy may extend the record. No prospective results are included.
 
-[Daily](data/core/daily.csv) · [Weekly](data/core/weekly.csv) · [Monthly](data/core/monthly.csv) · [Summary](data/core/summary.csv)
+[Contact CurrentIQ](mailto:info@currentiq.app) · [CurrentIQ](https://currentiq.app/)

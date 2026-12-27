@@ -1,0 +1,25 @@
+{
+  "basis": "historical_simulation",
+  "daily": false,
+  "end": "2026-11-30",
+  "files": {
+    ".gitattributes": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da",
+    ".github/workflows/checks.yml": "2ec80145b1eda793f55a9e81cd03a5b9383450fdb2b6ed29109f39bc9cffc5e9",
+    "README.md": "550028f72968413295f4628f96a857129d2d6dea4aa043f5925abebf167df474",
+    "assets/currentiq.png": "a76db173b8e895a6a73d12e6e072ffc90c73e9a17caadd01307e4b4ea91b3825",
+    "assets/performance.png": "1ad2825186346bd2287bb0666b240f06076e3904c521bf27d743fc066ec2138b",
+    "commitments.csv": "b385da313306b8cbb4805e8041b1c12a7d9a1d7c80ed6344240233dd894ed070",
+    "data/README.md": "0f7164b36d93778df1208d4b61a8ce4012941d77b82b1b6135d0ce483ee3f2d0",
+    "data/strategies/core/annual.csv": "5c1d79cdd2f4c671c4d21910894c073663f3b0ff0d72c4273966f8211a22ac43",
+    "data/strategies/core/capital.csv": "9b7425e3fcc486ab3eaba1a3b71234499631aae3a5155392d2593537a84fcefd",
+    "data/strategies/core/monthly.csv": "ba9ef143011e2ad0f26deff21f1780ed4ad6ed22a9cb0a36de60d587297b66d6",
+    "data/strategies/core/performance.csv": "5e959d8172d9bd5561ea2989412ede5d8ef188fd31eca790dfe7df01eca9a7a4",
+    "investor-brief.pdf": "4166bacf5371f7ff430cd2ac5dcc2af1eae35c02b1840017f5d256343a901aff",
+    "methodology.md": "ed5cbf4986c066fb3045367652148a6bc137043f6da2da9a4799306308d1e1e0",
+    "scripts/verify.py": "9eb0df2c2400551a6a700a9cdaf674a1dcd8c1d719ffd3ad3cbef04f4c704e9f"
+  },
+  "months": 47,
+  "product": "PJM FTR",
+  "provisional_funding_months": [],
+  "release": "2026.12-r1"
+}

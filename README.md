@@ -12,9 +12,11 @@ Results include modeled auction execution and settlement charges.
 
 | Record | P&L / year | Sharpe | ROC | Max drawdown | Worst month | Positive months |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **[Monthly](data/strategies/core/monthly.csv)** | $1,104,135 | 1.94 | 28.31% | -12.60% | -$390,598 | 34 / 47 |
+| **[Monthly](data/strategies/core/monthly.csv)** | $1,088,863 | 1.88 | 23.67% | -10.69% | -$391,248 | 34 / 47 |
 
-P&L, Sharpe and return on capital (ROC) are annualized. The largest month-end drawdown was -$491,461 on $3,900,000 of modeled funding.
+P&L, Sharpe and return on capital (ROC) are annualized. The largest month-end drawdown was -$491,736 on $4,600,000 of modeled funding.
+
+**The strategy does not qualify for deployment.** Return on required capital falls below the 25% target. The simulation also misses the [congestion loss and statistical limits](methodology.md#capital-and-stress).
 
 ![Cumulative simulated P&L and month-end drawdown](assets/performance.png)
 
@@ -22,12 +24,10 @@ P&L, Sharpe and return on capital (ROC) are annualized. The largest month-end dr
 
 | Record | 2023 | 2024 | 2025 | 2026 to Nov | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Simulation | $1,499,104 | $436,385 | $1,059,125 | $1,329,914 | $4,324,528 |
+| Simulation | $1,502,405 | $425,961 | $1,004,414 | $1,331,933 | $4,264,713 |
 
 Each year shows the actual period covered. The 2026 column is a partial year.
 
 [Monthly](data/strategies/core/monthly.csv) · [Annual](data/strategies/core/annual.csv) · [Capital](data/strategies/core/capital.csv)
-
-[Capital and stress tests](methodology.md#capital-and-stress) show how the funding assumption affects returns.
 
 [Contact CurrentIQ](mailto:info@currentiq.app) · [CurrentIQ](https://currentiq.app/)

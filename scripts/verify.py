@@ -10,7 +10,7 @@ import re
 import statistics
 
 PRODUCT = "PJM FTR"
-CONTENT = "f2fc3679e7a86f4bc4576fd627c8725cf86fc9b30ba31eea2f1da402bddaa97c"
+CONTENT = "bb580adbafa708b234a423914c986b2bf2beab890f7866fe0ad0ba3890585ae1"
 PROVISIONAL = ()
 PAPER_MONTHS = ()
 

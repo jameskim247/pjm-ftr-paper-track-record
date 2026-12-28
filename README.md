@@ -1,5 +1,7 @@
 # CurrentIQ · PJM FTR Trading
 
+> **Under review · December 28, 2026.** Part of the historical order selection used information not available at bid time. A corrected replay is in progress.
+
 The strategy takes selected congestion exposures while limiting losses from geographically related positions.
 
 **Simulated results · January 1, 2023 – November 30, 2026 · 47 months**  

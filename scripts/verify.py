@@ -25,7 +25,7 @@ def sr(values):
 def verify(root):
     spec=json.loads((root/'release.json').read_bytes())
     files=spec['files']
-    check(spec['basis']=='historical_simulation' and spec['release']=='2026.12-r1','unexpected release')
+    check(spec['basis']=='historical_simulation' and spec['release']=='2026.12-r2','unexpected release')
     for p,h in files.items():
         path=root/p
         check(path.resolve().is_relative_to(root) and not path.is_symlink(),'unexpected path')

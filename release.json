@@ -5,22 +5,22 @@
   "files": {
     ".gitattributes": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da",
     ".github/workflows/checks.yml": "2ec80145b1eda793f55a9e81cd03a5b9383450fdb2b6ed29109f39bc9cffc5e9",
-    "README.md": "29ebf6ba3a401b9273899b238913c72c59896e28b44d77889b76a041f1cfb034",
+    "README.md": "739699bb6cf732df5129cea9b84b928e433ed1c9ac80b2f40fe00d657f2efeb7",
     "assets/currentiq.png": "a76db173b8e895a6a73d12e6e072ffc90c73e9a17caadd01307e4b4ea91b3825",
-    "assets/performance.png": "1ad2825186346bd2287bb0666b240f06076e3904c521bf27d743fc066ec2138b",
+    "assets/performance.png": "a9499129e72c41707801ddc3a34f8b90a0380e06a002f4675d39259a64c8b609",
     "commitments.csv": "b385da313306b8cbb4805e8041b1c12a7d9a1d7c80ed6344240233dd894ed070",
-    "data/README.md": "0f7164b36d93778df1208d4b61a8ce4012941d77b82b1b6135d0ce483ee3f2d0",
-    "data/strategies/core/annual.csv": "5c1d79cdd2f4c671c4d21910894c073663f3b0ff0d72c4273966f8211a22ac43",
-    "data/strategies/core/capital.csv": "9b7425e3fcc486ab3eaba1a3b71234499631aae3a5155392d2593537a84fcefd",
-    "data/strategies/core/monthly.csv": "ba9ef143011e2ad0f26deff21f1780ed4ad6ed22a9cb0a36de60d587297b66d6",
-    "data/strategies/core/performance.csv": "5e959d8172d9bd5561ea2989412ede5d8ef188fd31eca790dfe7df01eca9a7a4",
-    "investor-brief.pdf": "4166bacf5371f7ff430cd2ac5dcc2af1eae35c02b1840017f5d256343a901aff",
-    "methodology.md": "ed5cbf4986c066fb3045367652148a6bc137043f6da2da9a4799306308d1e1e0",
+    "data/README.md": "d28822e697665b7a9773b3f6f2912776348bba9ae95ecc1ffe905a7df603f831",
+    "data/strategies/core/annual.csv": "63266af14930279834b23e139e7115fe347fbabc41c894f1713478ef182b8627",
+    "data/strategies/core/capital.csv": "382ae7cd3d9366abc5e34578946833fe6b109bba0411c6ed0d15ee541c2e6cee",
+    "data/strategies/core/monthly.csv": "ed7bc90db07a55564f1d120902fb3e06158be4ebe2f78c648a63f04a2b68b047",
+    "data/strategies/core/performance.csv": "0014c12ebd829a98ddd86f82b559dc9bc3f963289d50b99b7def83e49dcf40f7",
+    "investor-brief.pdf": "269ef3c7cd4e6ee4a46db57ae7c249dc43dda1681c218828f1d228911141bd41",
+    "methodology.md": "8501202ae3f67fd995491f5850a302b66ae103fe557aa562c91f866667e30cdf",
     "proof/receipts/4603d738910bdfcf730cbbae5a8daa2dd5a366e3af23ab0658a921a8b9c49e7a.tsr": "c56a7a5f33d13ba5f6ecef6217630d684b9ef4d4d4b63ff56a067f58dac2ced8",
-    "scripts/verify.py": "9eb0df2c2400551a6a700a9cdaf674a1dcd8c1d719ffd3ad3cbef04f4c704e9f"
+    "scripts/verify.py": "bf1ae3119edc7b0e62ce619d7bea97339776b85db62b82b9bf919c3b1cfeef6e"
   },
   "months": 47,
   "product": "PJM FTR",
   "provisional_funding_months": [],
-  "release": "2026.12-r1"
+  "release": "2026.12-r2"
 }

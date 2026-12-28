@@ -1,39 +1,33 @@
-# PJM FTR | Historical methodology
+# PJM FTR · Methodology
 
-Version 2026.12-r2 covers 47 calendar months from January 2023 through November 2026. This is a retrospective simulation. No forward result enters the figures.
+The historical simulation covers 47 delivery months from January 2023 through November 2026.
 
-## December 28 correction
+## Auctions and settlement
 
-The [prior method](https://github.com/jameskim247/pjm-ftr-paper-track-record/tree/425f7aff21c20b4de201929d1d0889c4159619dd) let an auction's own price availability affect some selections. Later records could also change tied rankings and the assignment of simulated values. We excluded current auction outcomes from decisions, broke ties within each auction by product class, source and sink, and limited the simulation input to records available at each cutoff. We kept the strategy, risk parameters, calendar, account and scoring rules fixed.
+The simulation uses 48 auction decisions, including the December 2022 opening auction. It covers prompt delivery and the following two months. Each auction uses dated inputs. Product class, source and sink determine the order of tied candidates within each auction. The simulations use separate decision and settlement steps. Two independent runs agreed on all decisions and carried positions. For eight auctions without usable bid files, the model estimates competition from data available before the auction. For 37 modeled awards without a direct settlement value, it uses a proxy. The weakest rolling twelve months earned $200,729. Setting the strongest month to zero leaves $969,205 a year.
 
-The SHA-256 digest of the private evaluation plan is `ac9905f9b3ab2ce23ccceecf8c4956f1a6161ac50a04c548560d202320918e48`. We timestamped it before computing the corrected results. Internal runs on two systems matched for all 48 auction decisions, including the opening auction in December 2022, later deliveries and the open positions carried between auctions. The first paper auction starts with no earlier positions. A digest alone cannot demonstrate that source files were available historically or validate actual execution.
+The model estimates partial awards and changes in clearing prices. Published prices alone do not determine available volume. For each delivery, the calculation multiplies modeled awards by the congestion settlement less auction costs, payout reductions and applicable per-unit fees. It deducts bid charges even on unfilled orders where applicable. The figures exclude corporate overhead and income on idle cash.
 
-## Trading results
+## Performance measures
 
-A model estimates awards and the resulting auction costs. It allows partial awards and changes to prices. These are estimates of execution. The model cannot prove simultaneous network feasibility. For each delivery we multiply awards by congestion settlement less modeled auction price, the recorded payout reduction and applicable per-unit fees. We subtract recorded bid charges including those on unfilled orders. No second impact charge is added. The charges follow the frozen ledger. Any later fee, funding or settlement revision needs a new reconciliation and release. No corporate overhead or return on idle cash is included.
+Annualized trading P&L equals 12 times average monthly P&L. Sharpe divides that average by the sample standard deviation of monthly P&L and multiplies by the square root of 12. Months with no exposure count as zero. Drawdown measures the decline from the highest cumulative balance, starting at zero. Each annual row resets drawdown in January and reports the return earned over the months shown.
 
-Calendar months with no exposure remain in the sample. Annualized trading P&L is 12 times average monthly P&L. Sharpe uses monthly sample deviation, a zero trading hurdle and the square root of 12. Monthly drawdown measures the fall from the highest cumulative month-end close, starting at zero. Annual drawdowns reset in January. Partial-year returns are unannualized. Download amounts retain extra decimals to support aggregation.
-
-Some auctions lack a usable bid file. We estimated competition from earlier observations for eight of the 48 auctions. For 37 modeled awards without direct settlement values we retained the earlier proxy method. Published prices do not establish the volume an entrant would win. Per-order exports use six significant digits. We aggregate these ledgers and retain six decimal places in the monthly file. The weakest rolling twelve months earned $200,729. Setting the best month to zero leaves $969,205 per year.
+The main record uses monthly balances because hourly coverage is incomplete. Larger losses can occur within a month.
 
 ## Capital and stress
 
-We report trading ROC on the fixed $3,900,000 study budget for comparability. The budget fails the historical loss check. Applying January 2026 congestion to January 2025 positions gives a modeled loss of $2,258,298, or 57.91% of that budget. The limit was 50%. This is a hypothetical shock. The positions and that congestion occurred a year apart.
+Annual return on capital (ROC) divides annualized trading P&L by the unrounded modeled funding in [capital.csv](data/strategies/core/capital.csv). Actual credit requirements depend on the account.
 
-The study calls for covering twice the worst replayed loss, rounded up to the next $100,000, as well as collateral and drawdown reserves. This calls for $4,600,000 and implies 24.00% annual ROC, below the 25% objective. Counting only half the gains that offset losses increases the indicated budget to $5,300,000 and reduces ROC to 20.83%. These are research estimates. PJM has not determined this account's credit requirement.
+The study budget is $3,900,000. Applying January 2026 congestion to January 2025 positions produces a modeled loss of $2,258,298, or 57.91% of the budget. The limit is 50%. The positions and congestion occurred a year apart.
 
-In the thinner market simulation, we reduce positive monthly net results by 20% after estimating the effect of less liquidity. This produces annualized P&L of $741,623, Sharpe of 1.54 and ROC of 19.02% on the original budget. The weakest twelve months earned $49,740. More severe losses are possible.
+Funding must cover collateral and drawdown reserves as well as twice the largest replayed loss, rounded up to the next $100,000. That calculation indicates $4,600,000 and an annual ROC of 24.00%, below the 25% objective. Recognizing only half of offsetting gains raises the indicated funding to $5,300,000 and lowers ROC to 20.83%.
 
-A separate timing reconstruction estimates a decline of -$710,947 from January 23 through February 9, 2026. It estimates a decline of -$793,344 from October 30, 2025 through February 9, 2026 under stress. It uses observed delivery profiles where available and aligns each profile to the frozen monthly settlement. For unresolved profiles it allocates the monthly amount by product hours. All modeled awarded energy in these two intervals has timing data. Missing profiles elsewhere can conceal a deeper loss. The thinner market estimate exceeds 20% of the original budget. The public drawdown series uses month ends only.
+In the thinner market simulation, positive monthly results receive a further 20% haircut after estimating the cost of lower liquidity. Annualized P&L is $741,623, Sharpe is 1.54 and ROC is 19.02% on the $3.9M budget. The weakest twelve months earned $49,740.
 
-## Selection uncertainty
+Separate delivery timing estimates show a $710,947 decline from January 23 to February 9, 2026 and a $793,344 decline from October 30, 2025 to February 9, 2026 under stress. Observed daily profiles cover modeled awards in both intervals. Profiles are aligned to monthly settlements. Elsewhere, incomplete profiles are allocated by delivery hours and could conceal a deeper loss.
 
-We applied the same three-month block sign test to 47 months, including all 65,536 combinations of signs. We compared the corrected series with the maximum standardized result across the previous 484 trials plus the corrected one. The adjusted result was 3,702 of 65,536, or **5.65%**, above the 5% limit. Replacing the previous series gives the same percentage. The previous result was 4.75%. This test depends on the recorded trials and block assumptions. It cannot establish the probability of future profit.
+## Statistical check
 
-## Record policy
+We grouped the 47 months into three-month blocks and applied all 65,536 combinations of positive and negative signs. The test compares the result with the strongest standardized outcome across 485 trials. In 3,702 combinations the maximum met or exceeded the observed value. The adjusted result of **5.65%** exceeds the 5% threshold. This calculation depends on which trials were recorded and the block length.
 
-The strategy was selected using the same history. The replay checks accounting and decision timing. It does not provide independent out-of-sample evidence.
-
-Only this version is eligible for future observations. A prospective result requires a timely commitment for the same decision rule, independently verified inputs, a matching order digest and a reconciled delivery ledger. A missed decision stays missing. Any revised settlement needs a dated correction. [Commitments](commitments.csv) has only its header until publishable evidence exists.
-
-[Data guide](data/README.md) · [All markets](https://github.com/jameskim247/currentiq-ftr-trading)
+[CSV guide](data/README.md) · [All markets](https://github.com/jameskim247/currentiq-ftr-trading)

@@ -5,7 +5,7 @@
   "files": {
     ".gitattributes": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da",
     ".github/workflows/checks.yml": "2ec80145b1eda793f55a9e81cd03a5b9383450fdb2b6ed29109f39bc9cffc5e9",
-    "README.md": "550028f72968413295f4628f96a857129d2d6dea4aa043f5925abebf167df474",
+    "README.md": "4beb1542dd902b164f39a448d307084a12ff2ddec6f6299b9d3f928cade871dd",
     "assets/currentiq.png": "a76db173b8e895a6a73d12e6e072ffc90c73e9a17caadd01307e4b4ea91b3825",
     "assets/performance.png": "1ad2825186346bd2287bb0666b240f06076e3904c521bf27d743fc066ec2138b",
     "commitments.csv": "b385da313306b8cbb4805e8041b1c12a7d9a1d7c80ed6344240233dd894ed070",
@@ -16,6 +16,7 @@
     "data/strategies/core/performance.csv": "5e959d8172d9bd5561ea2989412ede5d8ef188fd31eca790dfe7df01eca9a7a4",
     "investor-brief.pdf": "4166bacf5371f7ff430cd2ac5dcc2af1eae35c02b1840017f5d256343a901aff",
     "methodology.md": "ed5cbf4986c066fb3045367652148a6bc137043f6da2da9a4799306308d1e1e0",
+    "proof/receipts/4603d738910bdfcf730cbbae5a8daa2dd5a366e3af23ab0658a921a8b9c49e7a.tsr": "c56a7a5f33d13ba5f6ecef6217630d684b9ef4d4d4b63ff56a067f58dac2ced8",
     "scripts/verify.py": "9eb0df2c2400551a6a700a9cdaf674a1dcd8c1d719ffd3ad3cbef04f4c704e9f"
   },
   "months": 47,

@@ -7,6 +7,12 @@ After modeled auction execution and settlement charges. We selected this strateg
 
 [One-page brief](investor-brief.pdf) · [Records and CSV guide](data/README.md) · [Methodology](methodology.md) · [All markets](https://github.com/jameskim247/currentiq-ftr-trading)
 
+**Record change · December 27, 2026.** This simulation replaces the [previous report](https://github.com/jameskim247/pjm-ftr-paper-track-record/tree/3d08f2ca1283a3aae773180d72e3eafaa9b0db8a). Its results stand alone. Earlier figures and paper decisions are excluded.
+
+The [superseded January 2027 receipt](proof/receipts/4603d738910bdfcf730cbbae5a8daa2dd5a366e3af23ab0658a921a8b9c49e7a.tsr) timestamps the previous paper decision on December 14, 2026 at 23:34:38 UTC. It verifies the timing of a digest. It does not establish an award, profit or loss for this version.
+
+The execution assumption was revised after earlier tests. The result is sensitive to that choice. Daily observations cover only part of the portfolio, so the drawdown shown here uses month-end balances.
+
 ## Results
 
 | Strategy | P&L / year | Sharpe | ROC | Max drawdown | Worst month | Positive months |
